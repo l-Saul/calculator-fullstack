@@ -1,13 +1,13 @@
 package httpapi
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
-	"strings"
 
 	"github.com/l-Saul/calculator-fullstack/apps/api-calculator/internal/calculator"
 )
@@ -34,21 +34,18 @@ func decodeOperands(w http.ResponseWriter, r *http.Request, arity int) (calculat
 }
 
 // readOperandsRequest accepts only a JSON body of at most maxBodyBytes that
-// holds a single object with no unknown fields.
+// holds a single object. encoding/json/v2 matches field names exactly and
+// rejects duplicate names, invalid UTF-8 and data after the object, and
+// RejectUnknownMembers adds fields other than "a" and "b" to that list.
 func readOperandsRequest(w http.ResponseWriter, r *http.Request) (operandsRequest, error) {
 	if !hasJSONContentType(r) {
 		return operandsRequest{}, newAPIError(http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json")
 	}
 
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	decoder.DisallowUnknownFields()
-
 	var body operandsRequest
-	if err := decoder.Decode(&body); err != nil {
+	reader := http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if err := json.UnmarshalRead(reader, &body, json.RejectUnknownMembers(true)); err != nil {
 		return operandsRequest{}, translateDecodeError(err)
-	}
-	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return operandsRequest{}, invalidJSON("request body must contain a single JSON object")
 	}
 	return body, nil
 }
@@ -76,26 +73,43 @@ func hasJSONContentType(r *http.Request) bool {
 	return err == nil && mediaType == "application/json"
 }
 
-// translateDecodeError matches unknown fields by message because
-// encoding/json reports them with a plain error that has no type.
+// translateDecodeError turns a decoding failure into an apiError. A
+// semantic error with an empty JSON pointer means the body itself is not an
+// object, while a pointer such as "/a" names the field with a wrong value.
 func translateDecodeError(err error) error {
 	var tooLarge *http.MaxBytesError
-	var wrongType *json.UnmarshalTypeError
+	var semantic *json.SemanticError
 
 	switch {
 	case errors.As(err, &tooLarge):
 		return newAPIError(http.StatusRequestEntityTooLarge, "request_too_large", fmt.Sprintf("request body must not exceed %d bytes", maxBodyBytes))
-	case errors.As(err, &wrongType) && wrongType.Field == "":
+	case errors.Is(err, json.ErrUnknownName):
+		return invalidInput(fmt.Sprintf("unknown field %q", fieldName(err)))
+	case errors.Is(err, jsontext.ErrDuplicateName):
+		return invalidInput(fmt.Sprintf("field %q appears more than once", fieldName(err)))
+	case errors.As(err, &semantic) && semantic.JSONPointer == "":
 		return invalidJSON("request body must be a JSON object")
-	case errors.As(err, &wrongType):
-		return invalidInput(fmt.Sprintf("field %q must be a valid number", wrongType.Field))
-	case strings.HasPrefix(err.Error(), "json: unknown field "):
-		return invalidInput("unknown field " + strings.TrimPrefix(err.Error(), "json: unknown field "))
-	case errors.Is(err, io.EOF):
-		return invalidJSON("request body is empty")
+	case errors.As(err, &semantic):
+		return invalidInput(fmt.Sprintf("field %q must be a valid number", fieldName(err)))
+	case errors.Is(err, io.ErrUnexpectedEOF):
+		return invalidJSON("request body is empty or incomplete")
 	default:
 		return invalidJSON("request body is not valid JSON")
 	}
+}
+
+// fieldName reads the field a decoding error points to, such as "a" for
+// the JSON pointer "/a".
+func fieldName(err error) string {
+	var semantic *json.SemanticError
+	if errors.As(err, &semantic) {
+		return semantic.JSONPointer.LastToken()
+	}
+	var syntactic *jsontext.SyntacticError
+	if errors.As(err, &syntactic) {
+		return syntactic.JSONPointer.LastToken()
+	}
+	return ""
 }
 
 func missingField(name string) error {

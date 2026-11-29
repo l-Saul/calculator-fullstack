@@ -3,8 +3,29 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+	"path"
 	"time"
 )
+
+type canonicalPathGuard struct {
+	next http.Handler
+}
+
+// newCanonicalPathGuard returns a handler that answers 404 in JSON to paths
+// that are not in canonical form, such as /api/v1//add or /api/v1/../add.
+// net/http would answer them with a redirect and an HTML body, which breaks
+// the rule that every response is JSON.
+func newCanonicalPathGuard(next http.Handler) http.Handler {
+	return &canonicalPathGuard{next: next}
+}
+
+func (g *canonicalPathGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != path.Clean(r.URL.Path) {
+		handleNotFound(w, r)
+		return
+	}
+	g.next.ServeHTTP(w, r)
+}
 
 type requestLogger struct {
 	next   http.Handler

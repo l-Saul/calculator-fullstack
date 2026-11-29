@@ -95,6 +95,7 @@ The API tests sit next to the code they test, as in `internal/calculator/add_tes
 ```bash
 cd apps/api-calculator
 go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out
+go test -run='^$' -fuzz=FuzzOperationRequests -fuzztime=60s ./internal/httpapi
 go tool cover -html=coverage.out -o coverage.html
 ```
 
@@ -151,8 +152,8 @@ curl -X POST http://localhost:7341/api/v1/divide \
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `invalid_json` | The body is empty, is not valid JSON, or is not a single JSON object. |
-| 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, the body has an unknown field, or `b` is sent to `/sqrt`. |
-| 404 | `not_found` | The route does not exist, such as `/api/v1/modulo`. |
+| 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, the body has an unknown or repeated field, or `b` is sent to `/sqrt`. Field names are case-sensitive. |
+| 404 | `not_found` | The route does not exist, such as `/api/v1/modulo`, or the path is not canonical, such as `/api/v1//add`. |
 | 405 | `method_not_allowed` | The method is not `POST`. |
 | 413 | `request_too_large` | The body is larger than 1 KiB. |
 | 415 | `unsupported_media_type` | `Content-Type` is not `application/json`. |

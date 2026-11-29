@@ -4,7 +4,7 @@ The API lives in `apps/api-calculator`. Decisions that affect both apps are in [
 
 ### Only the Go standard library
 
-Routing, JSON and logging are covered by `net/http`, `encoding/json` and `log/slog`. Since Go 1.22, `http.ServeMux` matches methods and path patterns such as `GET /healthz`, which removes the main reason to add a router library. The API has no third-party dependency, so there is nothing to download for it and no external version to keep up to date.
+Routing, JSON and logging are covered by `net/http`, `encoding/json/v2` and `log/slog`. Since Go 1.22, `http.ServeMux` matches methods and path patterns such as `GET /healthz`, which removes the main reason to add a router library. The API has no third-party dependency, so there is nothing to download for it and no external version to keep up to date.
 
 ### A small, stateless service
 
@@ -41,6 +41,14 @@ A sum or product above about 1.8e308 becomes infinity in Go, and JSON cannot rep
 ### Strict request validation
 
 An operation accepts only `POST` with `Content-Type: application/json` and a body that is a single JSON object with the numeric fields `a` and `b`, or only `a` for the square root. Missing, null or non-numeric values, unknown fields, a `b` sent to the square root, a second object after the first, and bodies over 1 KiB are all rejected, each with its own code. The handler never has to guess what a malformed request meant, and the client is told exactly what to fix.
+
+### encoding/json/v2 for request bodies
+
+The first version decoded with `encoding/json`, and testing the running server showed two gaps. It matches field names without regard to case, so `{"A": 1, "B": 2}` was accepted, and with a repeated field it silently kept the last value, so `{"a": 1, "a": 5, "b": 2}` returned 7. `encoding/json/v2`, stable in the standard library since Go 1.27, matches names exactly and rejects duplicate names, invalid UTF-8 and data after the object by default. Its errors are typed and carry a JSON pointer such as `/a`, so the API names the wrong field without parsing error text.
+
+### Canonical paths only
+
+`net/http` answers a path such as `/api/v1//add` or `/api/v1/../v1/add` with a redirect and an HTML body. A guard in front of the router answers these paths with the standard JSON 404 instead, so every response of the API stays JSON and a client never follows a redirect it did not expect.
 
 ### 400 for malformed requests, 422 for impossible calculations
 
@@ -101,3 +109,7 @@ Each test file sits next to the file it tests, as Go expects, such as `add.go` a
 ### Tests without a running server
 
 Tests use only `testing` and `net/http/httptest`. Handlers are called with a response recorder, so the suite runs in under a second and needs no open port. Every error the API can return has at least one test, and success cases compare the raw body, so a detail like `-0` instead of `0` is caught.
+
+### Fuzzing the request handling
+
+`FuzzOperationRequests` sends generated bodies to every operation and requires a valid JSON answer with an expected status, never a 500. Its seed inputs run with every `go test`. Running `go test -fuzz=FuzzOperationRequests ./internal/httpapi` makes Go generate new inputs. A 60 second run executed over a million bodies without a failure. The fuzz target is a named function, like every other function in the API.

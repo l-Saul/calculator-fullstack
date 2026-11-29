@@ -78,6 +78,7 @@ func TestOperationsReturnTheResult(t *testing.T) {
 		{"divide", postJSON("/api/v1/divide", `{"a": 10, "b": 4}`), `{"operation":"divide","result":2.5}`},
 		{"divide with repeating decimal", postJSON("/api/v1/divide", `{"a": 1, "b": 3}`), `{"operation":"divide","result":0.333333333333333}`},
 		{"fields in any order", postJSON("/api/v1/subtract", `{"b": 1, "a": 10}`), `{"operation":"subtract","result":9}`},
+		{"field name written as a JSON escape", postJSON("/api/v1/add", `{"\u0061": 1, "b": 2}`), `{"operation":"add","result":3}`},
 		{"whitespace around the body", postJSON("/api/v1/add", "  {\"a\": 1, \"b\": 1}\n\n"), `{"operation":"add","result":2}`},
 		{"content type with charset", apiRequest{http.MethodPost, "/api/v1/add", "application/json; charset=utf-8", `{"a": 1, "b": 2}`}, `{"operation":"add","result":3}`},
 		{"power", postJSON("/api/v1/power", `{"a": 2, "b": 10}`), `{"operation":"power","result":1024}`},
@@ -132,6 +133,9 @@ func TestOperationsRejectMalformedBodies(t *testing.T) {
 		{"hexadecimal number", postJSON("/api/v1/add", `{"a": 0x10, "b": 1}`), http.StatusBadRequest, "invalid_json"},
 		{"number with leading plus", postJSON("/api/v1/add", `{"a": +1, "b": 1}`), http.StatusBadRequest, "invalid_json"},
 		{"body over the size limit", postJSON("/api/v1/add", tooLarge), http.StatusRequestEntityTooLarge, "request_too_large"},
+		{"invalid UTF-8", postJSON("/api/v1/add", "{\"a\": 1, \"b\": 2, \"\xff\": 1}"), http.StatusBadRequest, "invalid_json"},
+		{"comment inside the JSON", postJSON("/api/v1/add", `{"a": 1, /* note */ "b": 2}`), http.StatusBadRequest, "invalid_json"},
+		{"single quotes", postJSON("/api/v1/add", `{'a': 1, 'b': 2}`), http.StatusBadRequest, "invalid_json"},
 	})
 }
 
@@ -146,6 +150,8 @@ func TestOperationsRejectInvalidOperands(t *testing.T) {
 		{"array operand", postJSON("/api/v1/add", `{"a": [1], "b": 3}`), http.StatusBadRequest, "invalid_input"},
 		{"object operand", postJSON("/api/v1/add", `{"a": {"value": 1}, "b": 3}`), http.StatusBadRequest, "invalid_input"},
 		{"unknown field", postJSON("/api/v1/add", `{"a": 1, "b": 2, "c": 3}`), http.StatusBadRequest, "invalid_input"},
+		{"field names in uppercase", postJSON("/api/v1/add", `{"A": 1, "B": 2}`), http.StatusBadRequest, "invalid_input"},
+		{"duplicate field", postJSON("/api/v1/add", `{"a": 1, "a": 5, "b": 2}`), http.StatusBadRequest, "invalid_input"},
 		{"number above the float64 range", postJSON("/api/v1/add", `{"a": 1e400, "b": 1}`), http.StatusBadRequest, "invalid_input"},
 		{"power without exponent", postJSON("/api/v1/power", `{"a": 2}`), http.StatusBadRequest, "invalid_input"},
 		{"percentage without base", postJSON("/api/v1/percentage", `{"a": 20}`), http.StatusBadRequest, "invalid_input"},
@@ -191,6 +197,9 @@ func TestOperationsRejectWrongRoutesAndMethods(t *testing.T) {
 		{"unknown operation", postJSON("/api/v1/modulo", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"operation names are case-sensitive", postJSON("/api/v1/ADD", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"trailing slash", postJSON("/api/v1/add/", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
+		{"double slash in the path", postJSON("/api/v1//add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
+		{"dot segment in the path", postJSON("/api/v1/./add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
+		{"parent segment in the path", postJSON("/api/v1/../v1/add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"missing version", postJSON("/api/add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"unknown version", postJSON("/api/v2/add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"path outside the API", get("/"), http.StatusNotFound, "not_found"},
@@ -203,5 +212,59 @@ func TestMethodNotAllowedListsPost(t *testing.T) {
 
 	if got := recorder.Header().Get("Allow"); got != http.MethodPost {
 		t.Errorf("Allow = %q, want %q", got, http.MethodPost)
+	}
+}
+
+func TestErrorMessagesNameTheField(t *testing.T) {
+	cases := map[string]string{
+		`{"A": 1, "b": 2}`:         `unknown field "A"`,
+		`{"a": 1, "a": 5, "b": 2}`: `field "a" appears more than once`,
+		`{"a": "2", "b": 3}`:       `field "a" must be a valid number`,
+		`{"a": 1}`:                 `field "b" is required`,
+	}
+
+	for body, want := range cases {
+		recorder := postJSON("/api/v1/add", body).send(newRouter())
+		if got := decodeError(t, recorder).Error.Message; got != want {
+			t.Errorf("body %s: message = %q, want %q", body, got, want)
+		}
+	}
+}
+
+// FuzzOperationRequests sends generated bodies to every operation. Whatever
+// the input, the answer must be valid JSON with an expected status, and
+// never a 500. Run it with: go test -fuzz=FuzzOperationRequests ./internal/httpapi
+func FuzzOperationRequests(f *testing.F) {
+	seeds := []string{
+		`{"a": 1, "b": 2}`, `{"a": 9}`, ``, `{`, `[1, 2]`, `null`, `{"a": "x", "b": 1}`,
+		`{"a": 1e400, "b": 1}`, `{"a": 1, "a": 2, "b": 3}`, `{"A": 1, "B": 2}`, `{"a": -8, "b": 0.5}`,
+	}
+	for _, seed := range seeds {
+		for index := range calculator.Operations() {
+			f.Add(uint8(index), seed)
+		}
+	}
+	f.Fuzz(checkOperationRequest)
+}
+
+var expectedOperationStatuses = map[int]bool{
+	http.StatusOK:                    true,
+	http.StatusBadRequest:            true,
+	http.StatusRequestEntityTooLarge: true,
+	http.StatusUnprocessableEntity:   true,
+}
+
+func checkOperationRequest(t *testing.T, operationIndex uint8, body string) {
+	operations := calculator.Operations()
+	operation := operations[int(operationIndex)%len(operations)]
+
+	recorder := postJSON("/api/v1/"+operation.Name(), body).send(newRouter())
+
+	if !expectedOperationStatuses[recorder.Code] {
+		t.Fatalf("POST /api/v1/%s with body %q: status = %d, body %s", operation.Name(), body, recorder.Code, recorder.Body.String())
+	}
+	requireJSONContentType(t, recorder)
+	if !json.Valid(recorder.Body.Bytes()) {
+		t.Fatalf("POST /api/v1/%s with body %q: response is not valid JSON: %s", operation.Name(), body, recorder.Body.String())
 	}
 }

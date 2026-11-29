@@ -28,6 +28,7 @@ func NewRouter(logger *slog.Logger) http.Handler {
 	mux.HandleFunc("/", handleNotFound)
 
 	var handler http.Handler = mux
+	handler = newCanonicalPathGuard(handler)
 	handler = newPanicRecoverer(handler, logger)
 	handler = newRequestLogger(handler, logger)
 

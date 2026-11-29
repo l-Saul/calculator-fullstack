@@ -118,7 +118,8 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - Each operation is one file in `internal/calculator` with a type that implements `Operation`, listed in `Operations()`. It embeds `binary` or `unary` to declare how many operands it takes. Its route is `/api/v1/<name>`.
 - Errors sent to clients use the `{"error": {"code", "message"}}` format. The routes, codes and statuses are documented in `README.md`. Keep the README, the tests and the code in sync.
 - Tests sit next to the code they test, as in `add.go` and `add_test.go`, and use the external test package, such as `package calculator_test`, so they see only exported identifiers. `export_test.go` exposes an unexported identifier to tests when one is needed. Every error the API can return needs a test.
-- Tests use only `testing` and `net/http/httptest`.
+- Request bodies are decoded with `encoding/json/v2`, which matches field names exactly and rejects duplicates.
+- Tests use only `testing` and `net/http/httptest`. `FuzzOperationRequests` must keep passing when request handling changes.
 
 ### TypeScript and React
 
