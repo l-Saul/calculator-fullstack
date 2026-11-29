@@ -1,4 +1,4 @@
-package httpapi
+package httpapi_test
 
 import (
 	"bytes"
@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/l-Saul/calculator-fullstack/apps/api-calculator/internal/httpapi"
 )
 
 type panickingHandler struct{}
@@ -21,9 +23,9 @@ func (teapotHandler) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 }
 
 func TestPanicRecovererReturnsJSON500(t *testing.T) {
-	handler := newPanicRecoverer(panickingHandler{}, discardLogger())
+	handler := httpapi.NewPanicRecoverer(panickingHandler{}, discardLogger())
 
-	recorder := serve(handler, http.MethodGet, "/api/v1/anything")
+	recorder := apiRequest{http.MethodGet, "/api/v1/anything", "", ""}.send(handler)
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
@@ -36,9 +38,9 @@ func TestPanicRecovererReturnsJSON500(t *testing.T) {
 func TestRequestLoggerRecordsStatus(t *testing.T) {
 	var output bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&output, nil))
-	handler := newRequestLogger(teapotHandler{}, logger)
+	handler := httpapi.NewRequestLogger(teapotHandler{}, logger)
 
-	serve(handler, http.MethodGet, "/healthz")
+	apiRequest{http.MethodGet, "/healthz", "", ""}.send(handler)
 
 	line := output.String()
 	for _, want := range []string{"method=GET", "path=/healthz", "status=418"} {

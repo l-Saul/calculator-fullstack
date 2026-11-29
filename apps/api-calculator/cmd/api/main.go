@@ -30,7 +30,7 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	router := httpapi.NewRouter(logger, cfg.StaticDir)
+	router := httpapi.NewRouter(logger)
 	server := httpapi.NewServer(cfg.Addr(), router, logger)
 
 	return server.Run(ctx)

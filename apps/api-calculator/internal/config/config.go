@@ -3,20 +3,13 @@ package config
 
 import "os"
 
-// Config holds the runtime settings of the API. StaticDir is empty in
-// local development, where Vite serves the frontend, and set in the Docker
-// image, where the API serves it.
 type Config struct {
-	Port      string
-	StaticDir string
+	Port string
 }
 
-// Load reads PORT and STATIC_DIR, using port 7341 when PORT is not set.
+// Load reads PORT, using 7341 when it is not set.
 func Load() Config {
-	return Config{
-		Port:      getEnv("PORT", "7341"),
-		StaticDir: os.Getenv("STATIC_DIR"),
-	}
+	return Config{Port: getEnv("PORT", "7341")}
 }
 
 // Addr returns the listen address for http.Server, such as ":7341".

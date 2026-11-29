@@ -2,7 +2,7 @@
 
 A calculator with a Go REST API and a React + TypeScript web app. The web app sends each operation to the API, which validates the input and returns the result as JSON.
 
-Status: the project structure, tooling and tests are in place. The calculator endpoints and the UI are being built.
+Status: the API with the four basic operations is done and tested. The web app UI is being built.
 
 ## Requirements
 
@@ -40,11 +40,12 @@ Run `make` to list every command.
 | --- | --- |
 | `make install` | Downloads every dependency of the API and the web app. |
 | `make dev` | Starts or restarts both apps locally with hot reload. |
-| `make docker` | Rebuilds the image and starts or restarts the full app in Docker on http://localhost:7342. |
+| `make docker` | Rebuilds both images and starts or restarts the services in Docker. App on http://localhost:7342, API on http://localhost:7343. |
+| `make kill` | Stops everything started by `make dev` and `make docker`. |
 | `make check` | Runs formatting, lint, type checks, tests and builds of both apps. |
 | `make production` | Releases the `dev` branch to `main` after every check and a confirmation. |
 
-Ports can be changed per run, as in `make dev WEB_PORT=9000 API_PORT=9001` or `make docker DOCKER_PORT=9002`.
+Ports can be changed per run, as in `make dev WEB_PORT=9000 API_PORT=9001` or `make docker DOCKER_WEB_PORT=9002 DOCKER_API_PORT=9003`.
 
 ## Running each app on its own
 
@@ -64,22 +65,35 @@ npm run dev
 
 ## Docker
 
-`make docker` builds the image and runs it on http://localhost:7342. Without make, the same is done with these commands.
+The API and the web app are separate services, each with its own Dockerfile. `compose.yaml` runs them together.
+
+| Service | Image | Port | What it does |
+| --- | --- | --- | --- |
+| `web` | nginx | http://localhost:7342 | Serves the web app and forwards `/api` to the API. |
+| `api` | distroless | http://localhost:7343 | Answers the API. Published so it can be called directly. |
+
+`make docker` builds both images, starts the services and prints the links. Without make, use Docker Compose.
 
 ```bash
-docker build -t calculator-fullstack .
-docker run --rm -p 7342:7341 calculator-fullstack
+docker compose up --build
 ```
 
-Inside the image, the Go server answers the API and also serves the built web app.
+Each service can also be built on its own.
+
+```bash
+docker build -t calculator-api apps/api-calculator
+docker build -t calculator-web apps/web-calculator
+```
 
 ## Tests and coverage
 
 `make check` runs every test of both apps. Coverage reports are generated per app.
 
+The API tests live in `apps/api-calculator/tests/`, one folder per package. They cover each operation and every error the API can return. Because they sit outside the packages they test, coverage is measured with `-coverpkg`.
+
 ```bash
 cd apps/api-calculator
-go test -coverprofile=coverage.out ./... && go tool cover -func=coverage.out
+go test -coverpkg=./internal/... -coverprofile=coverage.out ./... && go tool cover -func=coverage.out
 go tool cover -html=coverage.out -o coverage.html
 ```
 
@@ -90,55 +104,94 @@ npm run coverage   # summary in the terminal, full report in coverage/index.html
 
 ## API
 
-Every error uses the same body, so clients read errors in one way.
+Each operation has its own route. It takes `POST` with `Content-Type: application/json` and a body with two numbers, `a` and `b`.
 
-```json
-{ "error": { "code": "not_found", "message": "route not found" } }
-```
-
-| Method | Path | Description |
+| Method | Route | Returns |
 | --- | --- | --- |
-| GET | `/healthz` | Health check. Returns `{"status":"ok"}`. |
+| POST | `/api/v1/add` | `a + b` |
+| POST | `/api/v1/subtract` | `a - b` |
+| POST | `/api/v1/multiply` | `a * b` |
+| POST | `/api/v1/divide` | `a / b` |
+| GET | `/healthz` | `{"status":"ok"}` |
 
 ```bash
-curl http://localhost:7341/healthz
-# {"status":"ok"}
+curl -X POST http://localhost:7341/api/v1/divide \
+  -H 'Content-Type: application/json' \
+  -d '{"a": 10, "b": 4}'
+# {"operation":"divide","result":2.5}
+
+curl -X POST http://localhost:7341/api/v1/add \
+  -H 'Content-Type: application/json' \
+  -d '{"a": 0.1, "b": 0.2}'
+# {"operation":"add","result":0.3}
 ```
 
-The calculator endpoints will be listed here as they are added.
+Results are rounded to 15 significant digits, the precision a float64 keeps for any decimal number. That is why `0.1 + 0.2` returns `0.3` and `1 / 3` returns `0.333333333333333`.
+
+### Errors
+
+Every error uses the same body. `code` is stable and meant for programs, `message` is meant for people.
+
+```bash
+curl -X POST http://localhost:7341/api/v1/divide \
+  -H 'Content-Type: application/json' \
+  -d '{"a": 1, "b": 0}'
+# {"error":{"code":"division_by_zero","message":"division by zero is not allowed"}}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `invalid_json` | The body is empty, is not valid JSON, or is not a single JSON object. |
+| 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, or the body has an unknown field. |
+| 404 | `not_found` | The route does not exist, such as `/api/v1/modulo`. |
+| 405 | `method_not_allowed` | The method is not `POST`. |
+| 413 | `request_too_large` | The body is larger than 1 KiB. |
+| 415 | `unsupported_media_type` | `Content-Type` is not `application/json`. |
+| 422 | `division_by_zero` | `b` is zero on `/divide`. |
+| 422 | `result_out_of_range` | The result is too large to represent, as in `1e308 * 10`. |
+| 500 | `internal_error` | An unexpected server error. |
 
 ## Configuration
 
-The API reads two environment variables.
+The services read these environment variables.
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `7341` | Port the API listens on. |
-| `STATIC_DIR` | empty | Folder with the built web app. When set, the API also serves it. The Docker image sets it to `/app/web`. |
+| `API_UPSTREAM` | `http://api:7341` | Address nginx forwards `/api` to, in the web image. |
 
 ## Project structure
 
 ```
 apps/
   api-calculator/    Go API, standard library only
+    cmd/api/         entry point
+    internal/        calculator rules, HTTP layer and config
+    tests/           unit tests, one folder per package
+    Dockerfile       image of the API service
   web-calculator/    React + TypeScript web app, built with Vite
+    nginx/           nginx config used by the web image
+    Dockerfile       image of the web app, served by nginx
 docs/
   back/              backend decisions
   front/             frontend decisions
   shared/            decisions that affect both apps
 scripts/             scripts behind the make commands
 AGENTS.md            product requirements and code rules for AI agents
-Dockerfile           single image with the API and the web app
+compose.yaml         runs both services together in Docker
 ```
 
 ## Branches
 
-New work is done on `dev`. `main` only receives code through `make production`, which runs every check and the Docker build, shows the commits and asks for confirmation before moving `main` to `dev`.
+New work is done on `dev`. `main` only receives code through `make production`, which runs every check, builds both Docker images, shows the commits and asks for confirmation before moving `main` to `dev`.
 
 ## Design decisions
 
+- The API is a small stateless service. Each operation lives in its own file and has its own route.
 - The arithmetic lives in its own Go package with no HTTP code, so the rules are tested with plain function calls.
-- The browser always talks to one origin. Vite proxies `/api` in development and the Go server serves the web app in Docker, so there is no CORS setup.
+- A malformed request returns 400, and a well-formed request with no valid result, such as a division by zero, returns 422.
+- The API and the web app are separate services with their own images, joined by Docker Compose.
+- The browser always talks to one origin. Vite proxies `/api` in development and nginx does it in Docker, so there is no CORS setup.
 - The API uses only the Go standard library.
 - Every error response has the same JSON format with a stable `code`.
 

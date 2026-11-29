@@ -6,29 +6,61 @@ The API lives in `apps/api-calculator`. Decisions that affect both apps are in [
 
 Routing, JSON and logging are covered by `net/http`, `encoding/json` and `log/slog`. Since Go 1.22, `http.ServeMux` matches methods and path patterns such as `GET /healthz`, which removes the main reason to add a router library. The API has no third-party dependency, so there is nothing to download for it and no external version to keep up to date.
 
+### A small, stateless service
+
+The API only answers API requests. It keeps no state between requests, calls no other service and does not serve the web app. Every request carries both numbers, and the answer depends only on them. Any number of copies can run behind a load balancer, and a restart loses nothing.
+
+### Its own image
+
+The API has its own Dockerfile in `apps/api-calculator`. The build stage compiles a static binary, and the runtime stage is a distroless image with no shell or build tools that runs as a non-root user and weighs about 15 MB. The service can be built, deployed and scaled without the web app.
+
+### One file per operation
+
+Each operation lives in its own file in `internal/calculator`, such as `add.go` or `divide.go`, as a type that implements `Operation`. `Operations()` lists them, and the router gives each one its own route named after it, such as `/api/v1/add`. Adding an operation means adding one file and one line to that list, with no change to the HTTP layer.
+
 ### The math does not know about HTTP
 
-Package `calculator` receives numbers and returns a result or an error. Package `httpapi` reads the request, calls `calculator`, and turns the result into a response. A division by zero, for example, is an error from `calculator`, and only `httpapi` decides which HTTP status it becomes. The arithmetic rules can then be tested with plain function calls, without building requests.
+Package `calculator` receives numbers and returns a result or an error. Package `httpapi` reads the request, calls `calculator.Calculate`, and turns the result into a response. A division by zero is `ErrDivisionByZero` in `calculator`, and only `httpapi` decides it becomes a 422. The arithmetic is tested with plain function calls, without building requests.
 
-### Object orientation in Go
+### Results are rounded to 15 significant digits
 
-Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. In this project each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`. Each piece has a name, its dependencies are visible in its fields, and it can be tested alone.
+Binary floating point turns 0.1 + 0.2 into 0.30000000000000004. Fifteen significant digits is the precision float64 keeps for every decimal number, so `Calculate` rounds to it and 0.1 + 0.2 returns 0.3. Results that need 16 or 17 digits lose the last ones, as in 1 / 3 returning 0.333333333333333, which is what a calculator display shows anyway. Negative zero also becomes zero, so `0 * -5` never answers `-0`.
 
-### No anonymous functions
+### Results outside the float64 range are errors
 
-Middlewares are types instead of closures, and the server goroutine starts a named method, `Server.listen`. Even `recover` runs inside a named method, `panicRecoverer.handlePanic`, called with `defer`. Table-driven tests follow the same rule. The test case type gets a `run(t *testing.T)` method and the loop calls `t.Run(tc.name, tc.run)`.
+A sum or product above about 1.8e308 becomes infinity in Go, and JSON cannot represent it. `Calculate` returns `ErrResultOutOfRange` instead, and the API sends it as a 422 with the code `result_out_of_range`.
+
+### Strict request validation
+
+An operation accepts only `POST` with `Content-Type: application/json` and a body that is a single JSON object with the numeric fields `a` and `b`. Missing, null or non-numeric values, unknown fields, a second object after the first, and bodies over 1 KiB are all rejected, each with its own code. The handler never has to guess what a malformed request meant, and the client is told exactly what to fix.
+
+### 400 for malformed requests, 422 for impossible calculations
+
+A request that is not valid JSON or has wrong fields returns 400. A well-formed request whose numbers have no valid result, such as a division by zero, returns 422. A client can tell "fix the request" apart from "the math has no answer" by the status alone, and the `code` field gives the exact reason.
+
+### Versioned routes
+
+Every operation lives under `/api/v1/`. A future breaking change can be published as `/api/v2/` next to the current routes, so existing clients keep working.
 
 ### Code under internal
 
 Everything except `main` lives in `internal/`. Go blocks imports of these packages from outside the module, so the only public surface of the service is its HTTP API.
 
+### Object orientation in Go
+
+Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. Each operation is a struct that implements `Operation`, so the router and `Calculate` work with any of them. Each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`.
+
+### No anonymous functions
+
+Middlewares are types instead of closures, and the server goroutine starts a named method, `Server.listen`. Even `recover` runs inside a named method, `panicRecoverer.handlePanic`, called with `defer`. Table-driven tests follow the same rule. The test case type gets a `run(t *testing.T)` method and the loop calls `t.Run(tc.name, tc.run)`.
+
 ### One format for every error
 
 Every error response has the body `{"error": {"code": "...", "message": "..."}}`. `code` is stable and meant for program logic, `message` is meant for people. The web app reads errors in one place and decides what to show based on `code`, never on the text.
 
-### Unknown API paths return JSON
+### Every unknown path returns JSON
 
-In Docker the server also serves the web app at `/`. Without a rule for `/api/`, a mistyped API path would return `index.html` with status 200, and the web app would fail to parse it as JSON. The `/api/` route answers with a JSON 404 in the standard error format instead.
+The router ends with a catch-all route that answers 404 in the standard error format. Without it, `net/http` would answer a mistyped path with plain text, and a client parsing JSON would fail on it. The health check follows the same rule and answers 405 in JSON to any method other than `GET`.
 
 ### A panic becomes a JSON 500
 
@@ -40,12 +72,16 @@ On Ctrl+C, or when Docker sends SIGTERM, the server stops accepting connections 
 
 ### Settings come from environment variables
 
-`PORT` sets the port (default 7341) and `STATIC_DIR` points to the built web app. Local development needs no variable at all, and the Dockerfile sets both for the image.
+`PORT` sets the port and defaults to 7341. Local development needs no variable at all, and an orchestrator can move the service to another port without a rebuild.
 
 ### Structured logs
 
 Logs are JSON lines written by `log/slog`, with one line per request holding method, path, status and duration. Tools that read container logs can filter by any of these fields without parsing free text.
 
+### Tests in their own folder
+
+Tests live in `apps/api-calculator/tests/`, with one folder per package. They import the packages like any other code, so they use only what is exported, and the API tests send requests through `NewRouter` the same way a client does. Go usually keeps tests next to the code. Here the separate folder keeps the suite in one place and focused on behavior instead of internals. Coverage is measured with `-coverpkg=./internal/...`, because the tests live outside the packages they cover.
+
 ### Tests without a running server
 
-Tests use only `testing` and `net/http/httptest`. Handlers are called directly with a response recorder, so tests run in milliseconds and need no open port. Behavior the web app depends on, like the error format and the JSON 404, has its own test.
+Tests use only `testing` and `net/http/httptest`. Handlers are called with a response recorder, so the suite runs in under a second and needs no open port. Every error the API can return has at least one test, and success cases compare the raw body, so a detail like `-0` instead of `0` is caught.

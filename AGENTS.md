@@ -47,6 +47,7 @@ apps/api-calculator/     Go API, standard library only
   internal/calculator/   arithmetic rules, no HTTP
   internal/httpapi/      routes, handlers, middleware, server lifecycle
   internal/config/       settings from environment variables
+  tests/                 black-box tests, one folder per package
 apps/web-calculator/     React + TypeScript, built with Vite
   src/api/               backend client
   src/components/        UI pieces
@@ -57,7 +58,10 @@ docs/back/               backend decisions
 docs/front/              frontend decisions
 docs/shared/             decisions that affect both apps
 scripts/                 scripts behind the make commands
+compose.yaml             runs both services together in Docker
 ```
+
+Each app has its own `Dockerfile`. The web app also has `nginx/default.conf.template`.
 
 ## Commands
 
@@ -67,20 +71,21 @@ Run `make` to list every command.
 | --- | --- |
 | `make install` | Downloads every dependency. |
 | `make dev` | Starts or restarts both apps locally with hot reload. Web on 7340, API on 7341. |
-| `make docker` | Rebuilds the image and starts or restarts the container on 7342. |
+| `make docker` | Rebuilds both images and starts or restarts the services with Docker Compose. Web on 7342, API on 7343. |
+| `make kill` | Stops everything started by `make dev` and `make docker`. |
 | `make check` | Runs gofmt, go vet, Go tests, oxlint, type checks, web tests and the web build. |
 | `make production` | Releases `dev` to `main`. Only a person runs it. |
 
 Per app, when only one side changed:
 
-- API tests and coverage: `cd apps/api-calculator && go test -coverprofile=coverage.out ./... && go tool cover -func=coverage.out`
+- API tests and coverage: `cd apps/api-calculator && go test -coverpkg=./internal/... -coverprofile=coverage.out ./... && go tool cover -func=coverage.out`
 - Web tests and coverage: `cd apps/web-calculator && npm run coverage`
 
 Run `make check` before calling a change done.
 
 ## Ports and routing
 
-The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so the web app always calls relative paths like `/api/v1/...`. In Docker the API also serves the built web app. Do not add CORS or a variable with the API address.
+The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so the web app always calls relative paths like `/api/v1/...`. In Docker, nginx serves the web app and forwards `/api` to the API service. The API serves only the API and never the web app. Do not add CORS or a variable with the API address to the web app.
 
 ## Git workflow
 
@@ -110,7 +115,9 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - For subtests, give the test case type a `run(t *testing.T)` method and call `t.Run(tc.name, tc.run)`.
 - Expected failures, such as division by zero, are returned as errors. Never panic for them.
 - `internal/calculator` must not import `net/http` or `encoding/json`.
-- Errors sent to clients go through `writeError` and use the `{"error": {"code", "message"}}` format.
+- Each operation is one file in `internal/calculator` with a type that implements `Operation`, listed in `Operations()`. Its route is `/api/v1/<name>`.
+- Errors sent to clients use the `{"error": {"code", "message"}}` format. The routes, codes and statuses are documented in `README.md`. Keep the README, the tests and the code in sync.
+- Tests live in `apps/api-calculator/tests/<package>/` and use only exported identifiers. Every error the API can return needs a test.
 - Tests use only `testing` and `net/http/httptest`.
 
 ### TypeScript and React

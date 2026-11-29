@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
 #
-# Rebuilds the Docker image, replaces any running container and prints the
-# link once the app answers. An instance already running in another
-# terminal is stopped first, so the command also works as a restart.
-# Ctrl+C stops the container. The default port is 7342, so it can run next
-# to "make dev".
+# Rebuilds both images, starts the API and web services with Docker Compose
+# and prints the links once they answer. An instance already running in
+# another terminal is stopped first, so the command also works as a
+# restart. Ctrl+C stops the services. The default ports are 7342 for the
+# web app and 7343 for the API, so it can run next to "make dev".
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-DOCKER_PORT="${DOCKER_PORT:-7342}"
+export DOCKER_WEB_PORT="${DOCKER_WEB_PORT:-7342}"
+export DOCKER_API_PORT="${DOCKER_API_PORT:-7343}"
 PID_FILE="$RUN_DIR/docker.pid"
-IMAGE="calculator-fullstack"
-CONTAINER_NAME="calculator-fullstack"
-CONTAINER_PORT=7341
 
-CONTAINER_ID=""
 LOGS_PID=""
 
 main() {
@@ -24,36 +21,23 @@ main() {
   trap stop_on_interrupt INT TERM
   trap stop_all EXIT
 
-  remove_leftover_container
-  require_free_port "$DOCKER_PORT" "DOCKER_PORT"
+  stop_services
+  require_free_port "$DOCKER_WEB_PORT" "DOCKER_WEB_PORT"
+  require_free_port "$DOCKER_API_PORT" "DOCKER_API_PORT"
 
-  echo "Building image..."
-  docker build --tag "$IMAGE" "$ROOT_DIR"
-
-  echo "Starting container on port $DOCKER_PORT..."
-  CONTAINER_ID="$(docker run --detach --name "$CONTAINER_NAME" \
-    --publish "$DOCKER_PORT:$CONTAINER_PORT" "$IMAGE")"
-  wait_until_ready "Container" "http://localhost:$DOCKER_PORT/healthz" container_is_running
+  echo "Building images and starting services..."
+  compose up --build --detach
+  wait_until_ready "API" "http://localhost:$DOCKER_API_PORT/healthz" services_are_running
+  wait_until_ready "Web app" "http://localhost:$DOCKER_WEB_PORT" services_are_running
 
   print_links
   follow_logs
 }
 
-# Covers a container started by hand or left behind by a run that was
-# killed before it could clean up.
-remove_leftover_container() {
-  if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
-    echo "Removing a leftover container..."
-    docker rm --force "$CONTAINER_NAME" >/dev/null
-  fi
-}
-
-container_exists() {
-  [ -n "$CONTAINER_ID" ] && docker container inspect "$CONTAINER_ID" >/dev/null 2>&1
-}
-
-container_is_running() {
-  [ "$(docker container inspect --format '{{.State.Running}}' "$CONTAINER_ID" 2>/dev/null)" = "true" ]
+services_are_running() {
+  local running
+  running="$(compose ps --status running --services)"
+  grep -qx "api" <<<"$running" && grep -qx "web" <<<"$running"
 }
 
 print_links() {
@@ -61,24 +45,25 @@ print_links() {
 
   Calculator is running in Docker
 
-    App      http://localhost:$DOCKER_PORT
-    Health   http://localhost:$DOCKER_PORT/healthz
+    App      http://localhost:$DOCKER_WEB_PORT
+    API      http://localhost:$DOCKER_API_PORT
+    Health   http://localhost:$DOCKER_API_PORT/healthz
 
   Press Ctrl+C to stop.
 
 EOF
 }
 
-# The logs run in the background and the script polls the container, so
+# The logs run in the background and the script polls the services, so
 # Ctrl+C and a restart from another terminal are handled within a second.
 follow_logs() {
-  docker logs --follow "$CONTAINER_ID" &
+  compose logs --follow &
   LOGS_PID=$!
 
-  while container_is_running; do
+  while services_are_running; do
     sleep 1
   done
-  fail "The container stopped. See the logs above."
+  fail "A service stopped. See the logs above."
 }
 
 stop_on_interrupt() {
@@ -87,14 +72,9 @@ stop_on_interrupt() {
   exit 0
 }
 
-# docker stop sends SIGTERM first, so the API shuts down gracefully before
-# the container is removed.
 stop_all() {
   trap - INT TERM EXIT
-  if container_exists; then
-    docker stop "$CONTAINER_ID" >/dev/null
-    docker rm "$CONTAINER_ID" >/dev/null
-  fi
+  stop_services
   stop_process "$LOGS_PID"
   release_instance "$PID_FILE"
 }

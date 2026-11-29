@@ -1,0 +1,18 @@
+# Serves the built web app and forwards /api to the API service, so the
+# browser talks to a single origin. The nginx image fills in API_UPSTREAM
+# from the environment when the container starts.
+server {
+    listen 7340;
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

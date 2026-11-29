@@ -1,0 +1,20 @@
+# Runs both services together. The web app is the entry point and forwards
+# /api to the API, which is also published so it can be called directly.
+name: calculator-fullstack
+
+services:
+  api:
+    build: ./apps/api-calculator
+    image: calculator-api
+    ports:
+      - "${DOCKER_API_PORT:-7343}:7341"
+
+  web:
+    build: ./apps/web-calculator
+    image: calculator-web
+    environment:
+      API_UPSTREAM: http://api:7341
+    ports:
+      - "${DOCKER_WEB_PORT:-7342}:7340"
+    depends_on:
+      - api

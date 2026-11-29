@@ -4,31 +4,40 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+
+	"github.com/l-Saul/calculator-fullstack/apps/api-calculator/internal/calculator"
 )
+
+// apiPrefix is versioned, so a future breaking change can live next to
+// the current routes instead of replacing them.
+const apiPrefix = "/api/v1/"
 
 // NewRouter wires every route and middleware of the service.
 //
-// Unknown /api paths answer with a JSON 404 instead of falling through to
-// the frontend. When staticDir is set, the built frontend is served from
-// "/". The request logger wraps the panic recoverer, so a request that
+// Each operation gets its own route, such as /api/v1/add. Any other path
+// answers with a JSON 404, so clients always receive the standard error
+// format. The request logger wraps the panic recoverer, so a request that
 // panics is still logged with status 500.
-func NewRouter(logger *slog.Logger, staticDir string) http.Handler {
+func NewRouter(logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", handleHealth)
-	mux.HandleFunc("/api/", handleNotFound)
+	mux.HandleFunc("/healthz", handleHealth)
 
-	if staticDir != "" {
-		mux.Handle("/", http.FileServer(http.Dir(staticDir)))
+	for _, operation := range calculator.Operations() {
+		mux.Handle(apiPrefix+operation.Name(), newOperationHandler(operation))
 	}
+	mux.HandleFunc("/", handleNotFound)
 
 	var handler http.Handler = mux
-	handler = newPanicRecoverer(handler, logger)
-	handler = newRequestLogger(handler, logger)
+	handler = NewPanicRecoverer(handler, logger)
+	handler = NewRequestLogger(handler, logger)
 
 	return handler
 }
 
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	if !allowMethod(w, r, http.MethodGet) {
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 

@@ -30,26 +30,44 @@ require_free_port() {
   fi
 }
 
-# Stops an instance of the same script running in another terminal, then
-# records this one in pid_file. The recorded PID is trusted only while its
-# process is still that script, so a PID reused by another program is
+# Stops the instance recorded in pid_file. The PID is trusted only while
+# its process is still script_name, so a PID reused by another program is
 # never killed.
+stop_instance() {
+  local pid_file="$1"
+  local script_name="$2"
+
+  if [ ! -f "$pid_file" ]; then
+    return
+  fi
+
+  local pid
+  pid="$(cat "$pid_file")"
+  if ps -p "$pid" -o command= 2>/dev/null | grep -q "$script_name"; then
+    echo "Stopping the running $script_name..."
+    kill "$pid"
+    wait_for_exit "$pid"
+  fi
+  rm -f "$pid_file"
+}
+
 replace_running_instance() {
   local pid_file="$1"
   local script_name="$2"
 
-  if [ -f "$pid_file" ]; then
-    local pid
-    pid="$(cat "$pid_file")"
-    if ps -p "$pid" -o command= 2>/dev/null | grep -q "$script_name"; then
-      echo "Stopping the instance that is already running..."
-      kill "$pid"
-      wait_for_exit "$pid"
-    fi
-  fi
-
+  stop_instance "$pid_file" "$script_name"
   mkdir -p "$(dirname "$pid_file")"
   echo "$$" > "$pid_file"
+}
+
+compose() {
+  docker compose --file "$ROOT_DIR/compose.yaml" "$@"
+}
+
+# compose down sends SIGTERM first, so the API shuts down gracefully before
+# the containers are removed.
+stop_services() {
+  compose down --remove-orphans >/dev/null 2>&1 || true
 }
 
 release_instance() {

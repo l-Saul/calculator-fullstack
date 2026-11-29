@@ -16,6 +16,18 @@ type errorBody struct {
 	Message string `json:"message"`
 }
 
+// apiError is a failure that already knows its HTTP status and code, so
+// handlers only decide when to send it.
+type apiError struct {
+	status  int
+	code    string
+	message string
+}
+
+func (e *apiError) write(w http.ResponseWriter) {
+	writeError(w, e.status, e.code, e.message)
+}
+
 // writeJSON ignores encoding errors because the status line is already
 // sent and the response can no longer change.
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -26,4 +38,14 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, errorResponse{Error: errorBody{Code: code, Message: message}})
+}
+
+// allowMethod answers 405 with an Allow header when r does not use method.
+func allowMethod(w http.ResponseWriter, r *http.Request, method string) bool {
+	if r.Method == method {
+		return true
+	}
+	w.Header().Set("Allow", method)
+	writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "only "+method+" is allowed")
+	return false
 }

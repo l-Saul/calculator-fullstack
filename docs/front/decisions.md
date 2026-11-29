@@ -4,7 +4,7 @@ The web app lives in `apps/web-calculator`. Decisions that affect both apps are 
 
 ### Vite, React and TypeScript
 
-Vite runs the dev server with the `/api` proxy and builds the static files that the Go server serves in Docker. TypeScript runs in strict mode, so a missing field in an API response or a value that can be null is caught when compiling and not in the browser.
+Vite runs the dev server with the `/api` proxy and builds the static files that nginx serves in Docker. TypeScript runs in strict mode, so a missing field in an API response or a value that can be null is caught when compiling and not in the browser.
 
 ### Object orientation where it helps
 
@@ -17,6 +17,10 @@ Components and exported functions are `function` declarations, as in the React d
 ### Only TypeScript syntax that can be erased
 
 `erasableSyntaxOnly` is on, which allows only TypeScript that disappears when types are removed. Classes declare their fields explicitly instead of using constructor parameter properties, and a fixed set of values is a union type such as `'add' | 'subtract'` instead of an `enum`. The compiled JavaScript matches the source line by line, which keeps debugging simple.
+
+### nginx serves the web app in Docker
+
+The web app has its own Dockerfile. It builds the static files with Node and serves them with nginx, which also forwards `/api` to the API service. The address of the API comes from the `API_UPSTREAM` variable, so the same image works with any API location. The runtime image runs nginx as a non-root user.
 
 ### Folders by responsibility
 

@@ -1,13 +1,14 @@
 # Run "make" to list every command. Ports can be changed per run, for
 # example "make dev WEB_PORT=9000".
 
-WEB_PORT    ?= 7340
-API_PORT    ?= 7341
-DOCKER_PORT ?= 7342
-export WEB_PORT API_PORT DOCKER_PORT
+WEB_PORT        ?= 7340
+API_PORT        ?= 7341
+DOCKER_WEB_PORT ?= 7342
+DOCKER_API_PORT ?= 7343
+export WEB_PORT API_PORT DOCKER_WEB_PORT DOCKER_API_PORT
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev docker check production
+.PHONY: help install dev docker kill check production
 
 help: ## List every command
 	@echo "Usage: make <command>"
@@ -23,8 +24,11 @@ install: ## Download every dependency of the API and the web app
 dev: ## Start or restart the API and the web app locally, with hot reload
 	@./scripts/dev.sh
 
-docker: ## Rebuild the image and start or restart the full app in Docker
+docker: ## Rebuild both images and start or restart the services in Docker
 	@./scripts/docker.sh
+
+kill: ## Stop everything started by make dev and make docker
+	@./scripts/kill.sh
 
 check: ## Run formatting, lint, type checks, tests and builds of both apps
 	@./scripts/check.sh

@@ -4,7 +4,7 @@
 # never run it.
 #
 # It requires a clean dev branch that main can fast-forward to, runs every
-# check and the Docker build, lists the commits being released, and asks
+# check and builds both Docker images, lists the commits being released, and asks
 # for confirmation. Then it pushes dev and moves main to the same commit,
 # so main only ever points to code that passed the checks.
 
@@ -26,7 +26,7 @@ main() {
 
   "$ROOT_DIR/scripts/check.sh"
   require_docker
-  docker build --tag calculator-fullstack "$ROOT_DIR"
+  compose build
 
   show_release
   confirm_release

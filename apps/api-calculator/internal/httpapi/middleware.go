@@ -13,7 +13,7 @@ type requestLogger struct {
 	logger *slog.Logger
 }
 
-func newRequestLogger(next http.Handler, logger *slog.Logger) *requestLogger {
+func NewRequestLogger(next http.Handler, logger *slog.Logger) http.Handler {
 	return &requestLogger{next: next, logger: logger}
 }
 
@@ -38,7 +38,7 @@ type panicRecoverer struct {
 	logger *slog.Logger
 }
 
-func newPanicRecoverer(next http.Handler, logger *slog.Logger) *panicRecoverer {
+func NewPanicRecoverer(next http.Handler, logger *slog.Logger) http.Handler {
 	return &panicRecoverer{next: next, logger: logger}
 }
 
