@@ -10,7 +10,7 @@ import (
 // calculationErrors lists the domain errors a client can cause with valid
 // numbers. They return 422, which separates a well-formed request with an
 // impossible calculation from a malformed request (400). Any other error
-// is a bug and returns 500.
+// is a bug and returns 500 without exposing internal details.
 var calculationErrors = []struct {
 	err  error
 	code string
@@ -41,15 +41,15 @@ func (h *operationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	operands, failure := decodeOperands(w, r, h.operation.Arity())
-	if failure != nil {
-		failure.write(w)
+	operands, err := decodeOperands(w, r, h.operation.Arity())
+	if err != nil {
+		writeFailure(w, err)
 		return
 	}
 
 	result, err := calculator.Calculate(h.operation, operands)
 	if err != nil {
-		translateCalculationError(err).write(w)
+		writeFailure(w, err)
 		return
 	}
 
@@ -59,8 +59,8 @@ func (h *operationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func translateCalculationError(err error) *apiError {
 	for _, known := range calculationErrors {
 		if errors.Is(err, known.err) {
-			return &apiError{http.StatusUnprocessableEntity, known.code, err.Error()}
+			return newAPIError(http.StatusUnprocessableEntity, known.code, err.Error())
 		}
 	}
-	return &apiError{http.StatusInternalServerError, "internal_error", "unexpected error"}
+	return newAPIError(http.StatusInternalServerError, "internal_error", "unexpected error")
 }

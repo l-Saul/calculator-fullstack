@@ -8,7 +8,7 @@ DOCKER_API_PORT ?= 7343
 export WEB_PORT API_PORT DOCKER_WEB_PORT DOCKER_API_PORT
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev docker kill check production
+.PHONY: help install dev docker kill check coverage production
 
 help: ## List every command
 	@echo "Usage: make <command>"
@@ -32,6 +32,9 @@ kill: ## Stop everything started by make dev and make docker
 
 check: ## Run formatting, lint, type checks, tests and builds of both apps
 	@./scripts/check.sh
+
+coverage: ## Generate the HTML coverage reports of both apps
+	@./scripts/coverage.sh
 
 production: ## Release dev to main after every check. Run by a person, never by an AI agent
 	@./scripts/production.sh

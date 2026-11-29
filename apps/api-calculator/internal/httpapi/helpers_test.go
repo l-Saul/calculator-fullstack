@@ -29,6 +29,10 @@ type apiRequest struct {
 	body        string
 }
 
+func get(path string) apiRequest {
+	return apiRequest{method: http.MethodGet, path: path}
+}
+
 func postJSON(path, body string) apiRequest {
 	return apiRequest{method: http.MethodPost, path: path, contentType: "application/json", body: body}
 }

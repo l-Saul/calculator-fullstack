@@ -12,7 +12,8 @@ import (
 	"github.com/l-Saul/calculator-fullstack/apps/api-calculator/internal/calculator"
 )
 
-// maxBodyBytes is far above any valid request, which holds two numbers.
+// maxBodyBytes is far above any valid request, which holds at most two
+// numbers.
 const maxBodyBytes = 1024
 
 // operandsRequest uses pointers so a missing or null field can be told
@@ -22,13 +23,21 @@ type operandsRequest struct {
 	B *float64 `json:"b"`
 }
 
-// decodeOperands reads a JSON object with the numeric field "a", plus "b"
-// when arity is 2. It rejects other content types, bodies over
-// maxBodyBytes, unknown fields, trailing data, values that are missing,
-// null or not numbers, and a "b" sent to an operation that takes only "a".
-func decodeOperands(w http.ResponseWriter, r *http.Request, arity int) (calculator.Operands, *apiError) {
+// decodeOperands reads the request body and returns the operands that an
+// operation with the given arity needs.
+func decodeOperands(w http.ResponseWriter, r *http.Request, arity int) (calculator.Operands, error) {
+	body, err := readOperandsRequest(w, r)
+	if err != nil {
+		return calculator.Operands{}, err
+	}
+	return body.operands(arity)
+}
+
+// readOperandsRequest accepts only a JSON body of at most maxBodyBytes that
+// holds a single object with no unknown fields.
+func readOperandsRequest(w http.ResponseWriter, r *http.Request) (operandsRequest, error) {
 	if !hasJSONContentType(r) {
-		return calculator.Operands{}, &apiError{http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json"}
+		return operandsRequest{}, newAPIError(http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json")
 	}
 
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -36,18 +45,23 @@ func decodeOperands(w http.ResponseWriter, r *http.Request, arity int) (calculat
 
 	var body operandsRequest
 	if err := decoder.Decode(&body); err != nil {
-		return calculator.Operands{}, translateDecodeError(err)
+		return operandsRequest{}, translateDecodeError(err)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return calculator.Operands{}, &apiError{http.StatusBadRequest, "invalid_json", "request body must contain a single JSON object"}
+		return operandsRequest{}, invalidJSON("request body must contain a single JSON object")
 	}
+	return body, nil
+}
 
+// operands requires "a", requires "b" when arity is 2, and rejects a "b"
+// sent to an operation that takes only "a".
+func (body operandsRequest) operands(arity int) (calculator.Operands, error) {
 	if body.A == nil {
 		return calculator.Operands{}, missingField("a")
 	}
 	if arity == 1 {
 		if body.B != nil {
-			return calculator.Operands{}, &apiError{http.StatusBadRequest, "invalid_input", `this operation takes only field "a"`}
+			return calculator.Operands{}, invalidInput(`this operation takes only field "a"`)
 		}
 		return calculator.Operands{A: *body.A}, nil
 	}
@@ -64,26 +78,26 @@ func hasJSONContentType(r *http.Request) bool {
 
 // translateDecodeError matches unknown fields by message because
 // encoding/json reports them with a plain error that has no type.
-func translateDecodeError(err error) *apiError {
+func translateDecodeError(err error) error {
 	var tooLarge *http.MaxBytesError
 	var wrongType *json.UnmarshalTypeError
 
 	switch {
 	case errors.As(err, &tooLarge):
-		return &apiError{http.StatusRequestEntityTooLarge, "request_too_large", fmt.Sprintf("request body must not exceed %d bytes", maxBodyBytes)}
+		return newAPIError(http.StatusRequestEntityTooLarge, "request_too_large", fmt.Sprintf("request body must not exceed %d bytes", maxBodyBytes))
 	case errors.As(err, &wrongType) && wrongType.Field == "":
-		return &apiError{http.StatusBadRequest, "invalid_json", "request body must be a JSON object"}
+		return invalidJSON("request body must be a JSON object")
 	case errors.As(err, &wrongType):
-		return &apiError{http.StatusBadRequest, "invalid_input", fmt.Sprintf("field %q must be a valid number", wrongType.Field)}
+		return invalidInput(fmt.Sprintf("field %q must be a valid number", wrongType.Field))
 	case strings.HasPrefix(err.Error(), "json: unknown field "):
-		return &apiError{http.StatusBadRequest, "invalid_input", "unknown field " + strings.TrimPrefix(err.Error(), "json: unknown field ")}
+		return invalidInput("unknown field " + strings.TrimPrefix(err.Error(), "json: unknown field "))
 	case errors.Is(err, io.EOF):
-		return &apiError{http.StatusBadRequest, "invalid_json", "request body is empty"}
+		return invalidJSON("request body is empty")
 	default:
-		return &apiError{http.StatusBadRequest, "invalid_json", "request body is not valid JSON"}
+		return invalidJSON("request body is not valid JSON")
 	}
 }
 
-func missingField(name string) *apiError {
-	return &apiError{http.StatusBadRequest, "invalid_input", fmt.Sprintf("field %q is required", name)}
+func missingField(name string) error {
+	return invalidInput(fmt.Sprintf("field %q is required", name))
 }

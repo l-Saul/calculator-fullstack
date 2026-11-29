@@ -56,11 +56,19 @@ Everything except `main` lives in `internal/`. Go blocks imports of these packag
 
 ### Object orientation in Go
 
-Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. Each operation is a struct that implements `Operation`, so the router and `Calculate` work with any of them, and embeds `binary` or `unary` to inherit its arity. Each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`.
+Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. Each operation is a struct that implements `Operation`, so the router and `Calculate` work with any of them, and embeds `binary` or `unary` to inherit its arity. Each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`. Its `Unwrap` method lets `http.ResponseController` reach the original writer, so features such as Flush keep working behind the middleware.
 
 ### No anonymous functions
 
 Middlewares are types instead of closures, and the server goroutine starts a named method, `Server.listen`. Even `recover` runs inside a named method, `panicRecoverer.handlePanic`, called with `defer`. Table-driven tests follow the same rule. The test case type gets a `run(t *testing.T)` method and the loop calls `t.Run(tc.name, tc.run)`.
+
+### Errors stay errors until the response
+
+Every function returns a plain `error`, as Go code expects. Request problems are an `apiError`, which carries its HTTP status and code, and calculation problems are the sentinel errors of `calculator`. `writeFailure` is the only place that turns an error into a response. It keeps the status of an `apiError`, maps known calculation errors to 422, and sends anything else as a 500 without internal details. Adding a new error means adding one line to `calculationErrors`, and no handler changes.
+
+### JSON responses are marked nosniff
+
+Every JSON response carries `X-Content-Type-Options: nosniff`. A browser then never guesses another type for the body and never runs it as a script, even if a message echoes text from the request.
 
 ### One format for every error
 
@@ -86,9 +94,9 @@ On Ctrl+C, or when Docker sends SIGTERM, the server stops accepting connections 
 
 Logs are JSON lines written by `log/slog`, with one line per request holding method, path, status and duration. Tools that read container logs can filter by any of these fields without parsing free text.
 
-### Tests in their own folder
+### Black-box tests next to the code
 
-Tests live in `apps/api-calculator/tests/`, with one folder per package. They import the packages like any other code, so they use only what is exported, and the API tests send requests through `NewRouter` the same way a client does. Go usually keeps tests next to the code. Here the separate folder keeps the suite in one place and focused on behavior instead of internals. Coverage is measured with `-coverpkg=./internal/...`, because the tests live outside the packages they cover.
+Each test file sits next to the file it tests, as Go expects, such as `add.go` and `add_test.go`. The tests use the external test package, such as `package calculator_test`, so they see only what is exported and the API tests send requests through `NewRouter` the same way a client does. The middleware constructors stay unexported, and `export_test.go` exposes them to the tests only, since files ending in `_test.go` are left out of normal builds. A Go reviewer finds each test where it is expected, and coverage comes straight from `go test -cover`.
 
 ### Tests without a running server
 

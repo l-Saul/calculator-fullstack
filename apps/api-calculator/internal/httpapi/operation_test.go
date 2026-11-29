@@ -184,8 +184,8 @@ func TestOperationsRejectWrongContentType(t *testing.T) {
 
 func TestOperationsRejectWrongRoutesAndMethods(t *testing.T) {
 	runErrorCases(t, []errorCase{
-		{"GET instead of POST", apiRequest{http.MethodGet, "/api/v1/add", "", ""}, http.StatusMethodNotAllowed, "method_not_allowed"},
-		{"GET on the square root", apiRequest{http.MethodGet, "/api/v1/sqrt", "", ""}, http.StatusMethodNotAllowed, "method_not_allowed"},
+		{"GET instead of POST", get("/api/v1/add"), http.StatusMethodNotAllowed, "method_not_allowed"},
+		{"GET on the square root", get("/api/v1/sqrt"), http.StatusMethodNotAllowed, "method_not_allowed"},
 		{"long name for square root", postJSON("/api/v1/square-root", `{"a": 9}`), http.StatusNotFound, "not_found"},
 		{"PUT instead of POST", postJSON("/api/v1/add", `{"a": 1, "b": 2}`).withMethod(http.MethodPut), http.StatusMethodNotAllowed, "method_not_allowed"},
 		{"unknown operation", postJSON("/api/v1/modulo", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
@@ -193,13 +193,13 @@ func TestOperationsRejectWrongRoutesAndMethods(t *testing.T) {
 		{"trailing slash", postJSON("/api/v1/add/", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"missing version", postJSON("/api/add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"unknown version", postJSON("/api/v2/add", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
-		{"path outside the API", apiRequest{http.MethodGet, "/", "", ""}, http.StatusNotFound, "not_found"},
+		{"path outside the API", get("/"), http.StatusNotFound, "not_found"},
 		{"POST on the health check", postJSON("/healthz", `{}`), http.StatusMethodNotAllowed, "method_not_allowed"},
 	})
 }
 
 func TestMethodNotAllowedListsPost(t *testing.T) {
-	recorder := apiRequest{http.MethodGet, "/api/v1/divide", "", ""}.send(newRouter())
+	recorder := get("/api/v1/divide").send(newRouter())
 
 	if got := recorder.Header().Get("Allow"); got != http.MethodPost {
 		t.Errorf("Allow = %q, want %q", got, http.MethodPost)

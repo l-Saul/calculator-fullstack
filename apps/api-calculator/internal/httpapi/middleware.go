@@ -6,14 +6,14 @@ import (
 	"time"
 )
 
-// requestLogger writes one log line per request with method, path, status
-// and duration.
 type requestLogger struct {
 	next   http.Handler
 	logger *slog.Logger
 }
 
-func NewRequestLogger(next http.Handler, logger *slog.Logger) http.Handler {
+// newRequestLogger returns a handler that writes one log line per request
+// with method, path, status and duration.
+func newRequestLogger(next http.Handler, logger *slog.Logger) http.Handler {
 	return &requestLogger{next: next, logger: logger}
 }
 
@@ -31,14 +31,15 @@ func (m *requestLogger) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// panicRecoverer turns a handler panic into a JSON 500 and logs it.
-// Without it, net/http drops the connection without sending a response.
 type panicRecoverer struct {
 	next   http.Handler
 	logger *slog.Logger
 }
 
-func NewPanicRecoverer(next http.Handler, logger *slog.Logger) http.Handler {
+// newPanicRecoverer returns a handler that turns a panic in next into a
+// JSON 500 and logs it. Without it, net/http drops the connection without
+// sending a response.
+func newPanicRecoverer(next http.Handler, logger *slog.Logger) http.Handler {
 	return &panicRecoverer{next: next, logger: logger}
 }
 
@@ -74,4 +75,10 @@ func newStatusRecorder(w http.ResponseWriter) *statusRecorder {
 func (r *statusRecorder) WriteHeader(status int) {
 	r.status = status
 	r.ResponseWriter.WriteHeader(status)
+}
+
+// Unwrap lets http.ResponseController reach the original writer, so
+// features such as Flush keep working behind the middleware.
+func (r *statusRecorder) Unwrap() http.ResponseWriter {
+	return r.ResponseWriter
 }

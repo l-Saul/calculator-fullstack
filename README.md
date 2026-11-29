@@ -43,6 +43,7 @@ Run `make` to list every command.
 | `make docker` | Rebuilds both images and starts or restarts the services in Docker. App on http://localhost:7342, API on http://localhost:7343. |
 | `make kill` | Stops everything started by `make dev` and `make docker`. |
 | `make check` | Runs formatting, lint, type checks, tests and builds of both apps. |
+| `make coverage` | Generates the HTML coverage reports of both apps. |
 | `make production` | Releases the `dev` branch to `main` after every check and a confirmation. |
 
 Ports can be changed per run, as in `make dev WEB_PORT=9000 API_PORT=9001` or `make docker DOCKER_WEB_PORT=9002 DOCKER_API_PORT=9003`.
@@ -87,13 +88,13 @@ docker build -t calculator-web apps/web-calculator
 
 ## Tests and coverage
 
-`make check` runs every test of both apps. Coverage reports are generated per app.
+`make check` runs every test of both apps. `make coverage` writes an HTML report for each app, at `apps/api-calculator/coverage.html` and `apps/web-calculator/coverage/index.html`, and prints the API coverage per function. The commands below do the same for one app at a time.
 
-The API tests live in `apps/api-calculator/tests/`, one folder per package. They cover each operation and every error the API can return. Because they sit outside the packages they test, coverage is measured with `-coverpkg`.
+The API tests sit next to the code they test, as in `internal/calculator/add_test.go`. They cover each operation and every error the API can return.
 
 ```bash
 cd apps/api-calculator
-go test -coverpkg=./internal/... -coverprofile=coverage.out ./... && go tool cover -func=coverage.out
+go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out
 go tool cover -html=coverage.out -o coverage.html
 ```
 
@@ -175,8 +176,7 @@ The services read these environment variables.
 apps/
   api-calculator/    Go API, standard library only
     cmd/api/         entry point
-    internal/        calculator rules, HTTP layer and config
-    tests/           unit tests, one folder per package
+    internal/        calculator rules, HTTP layer and config, each with its tests
     Dockerfile       image of the API service
   web-calculator/    React + TypeScript web app, built with Vite
     nginx/           nginx config used by the web image

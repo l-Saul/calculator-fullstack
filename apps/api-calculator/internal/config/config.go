@@ -3,6 +3,7 @@ package config
 
 import "os"
 
+// Config holds the settings the API reads from the environment.
 type Config struct {
 	Port string
 }

@@ -47,7 +47,6 @@ apps/api-calculator/     Go API, standard library only
   internal/calculator/   arithmetic rules, no HTTP
   internal/httpapi/      routes, handlers, middleware, server lifecycle
   internal/config/       settings from environment variables
-  tests/                 black-box tests, one folder per package
 apps/web-calculator/     React + TypeScript, built with Vite
   src/api/               backend client
   src/components/        UI pieces
@@ -74,11 +73,12 @@ Run `make` to list every command.
 | `make docker` | Rebuilds both images and starts or restarts the services with Docker Compose. Web on 7342, API on 7343. |
 | `make kill` | Stops everything started by `make dev` and `make docker`. |
 | `make check` | Runs gofmt, go vet, Go tests, oxlint, type checks, web tests and the web build. |
+| `make coverage` | Writes the HTML coverage reports of both apps. |
 | `make production` | Releases `dev` to `main`. Only a person runs it. |
 
 Per app, when only one side changed:
 
-- API tests and coverage: `cd apps/api-calculator && go test -coverpkg=./internal/... -coverprofile=coverage.out ./... && go tool cover -func=coverage.out`
+- API tests and coverage: `cd apps/api-calculator && go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out`
 - Web tests and coverage: `cd apps/web-calculator && npm run coverage`
 
 Run `make check` before calling a change done.
@@ -117,7 +117,7 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - `internal/calculator` must not import `net/http` or `encoding/json`.
 - Each operation is one file in `internal/calculator` with a type that implements `Operation`, listed in `Operations()`. It embeds `binary` or `unary` to declare how many operands it takes. Its route is `/api/v1/<name>`.
 - Errors sent to clients use the `{"error": {"code", "message"}}` format. The routes, codes and statuses are documented in `README.md`. Keep the README, the tests and the code in sync.
-- Tests live in `apps/api-calculator/tests/<package>/` and use only exported identifiers. Every error the API can return needs a test.
+- Tests sit next to the code they test, as in `add.go` and `add_test.go`, and use the external test package, such as `package calculator_test`, so they see only exported identifiers. `export_test.go` exposes an unexported identifier to tests when one is needed. Every error the API can return needs a test.
 - Tests use only `testing` and `net/http/httptest`.
 
 ### TypeScript and React

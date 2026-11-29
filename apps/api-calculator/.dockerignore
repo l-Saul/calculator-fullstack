@@ -1,5 +1,5 @@
 bin
-tests
+**/*_test.go
 coverage.out
 coverage.html
 .DS_Store
