@@ -12,6 +12,12 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # The default MIME list has no entry for .webmanifest, and a types block
+    # here would replace that whole list instead of adding to it.
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

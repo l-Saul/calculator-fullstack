@@ -16,9 +16,9 @@ export function SiteFooter() {
           href={PORTFOLIO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Luis H Saul (opens in a new tab)"
+          aria-label="Luis H. Saul (opens in a new tab)"
         >
-          Luis H Saul
+          Luis H. Saul
           <ExternalLinkIcon />
         </a>
       </p>

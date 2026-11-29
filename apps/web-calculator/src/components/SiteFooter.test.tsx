@@ -6,7 +6,7 @@ describe('SiteFooter', () => {
   it('links the author to the portfolio in a new tab that cannot control this page', () => {
     render(<SiteFooter />)
 
-    const link = screen.getByRole('link', { name: 'Luis H Saul (opens in a new tab)' })
+    const link = screen.getByRole('link', { name: 'Luis H. Saul (opens in a new tab)' })
 
     expect(link).toHaveAttribute('href', 'https://luishsaul.com.br/en#contact')
     expect(link).toHaveAttribute('target', '_blank')

@@ -72,11 +72,15 @@ Headings fade in from a blur, the card rises into place, each new result replays
 
 ### An original logo and a complete page head
 
-The logo is an original mark, a mint equals sign on a violet tile, used as the favicon, the manifest icon and the navbar mark. `index.html` carries the title, description, theme color, color scheme, manifest, Open Graph and Twitter card tags, so the page has a proper title and preview when it is shared or installed. `og:image` and `og:url` need a public address and are left out until the app has one.
+The logo is an original mark, a mint equals sign on a violet tile, used as the favicon, the manifest icon and the navbar mark. `index.html` carries the title, description, author, theme color, color scheme, manifest, Open Graph and Twitter card tags, so the page has a proper title and preview when it is shared or installed. `og:image`, `og:url` and `canonical` need a public address and are left out until the app has one.
+
+### Metadata for phones, installs and search
+
+Safari on iPhone turns long digit sequences into phone links, which on a calculator would make a result like `12345678901` dial a number when tapped, so `format-detection` turns that off. The iPhone ignores SVG icons on the home screen, so a 180 pixel PNG apple touch icon sits next to the SVG favicon. The manifest lists PNG icons of 192 and 512 pixels for installs on Android, plus a maskable icon whose mark is scaled to 80%, because a check showed the spark of the full-size mark falls outside the safe circle that Android crops to. `WebApplication` JSON-LD tells search engines what the page is and who made it, a `noscript` message explains the blank page when JavaScript is off, and `robots.txt` keeps crawlers away from `/api/`, whose routes only accept POST. The nginx MIME list has no entry for `.webmanifest`, so a dedicated location serves it as `application/manifest+json`.
 
 ### External links say they open a new tab
 
-The footer credits the author with a link to the portfolio, which opens in a new tab. `rel="noopener noreferrer"` keeps the opened page from controlling the calculator tab. An icon shows the new tab to sighted users, and the `aria-label` "Luis H Saul (opens in a new tab)" tells screen reader users the same thing. The label starts with the visible name, so voice control users can still activate the link by saying what they see.
+The footer credits the author with a link to the portfolio, which opens in a new tab. `rel="noopener noreferrer"` keeps the opened page from controlling the calculator tab. An icon shows the new tab to sighted users, and the `aria-label` "Luis H. Saul (opens in a new tab)" tells screen reader users the same thing. The label starts with the visible name, so voice control users can still activate the link by saying what they see.
 
 ### Checked on real screen sizes
 

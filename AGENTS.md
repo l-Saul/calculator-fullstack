@@ -184,9 +184,11 @@ The web app has one visual language. Its tokens are CSS variables at the top of 
 
 - The logo is an original mark in `public/logo.svg`, a mint equals sign on a violet tile with a lavender spark. It is the favicon, the manifest icon and the navbar mark.
 - Never use logos, wordmarks, illustrations, images or copy from any other brand.
-- The footer credits the author, Luis H Saul, with a link to the portfolio. Keep it on every layout.
+- The footer credits the author, Luis H. Saul, with a link to the portfolio. Keep it on every layout.
 - A link that leaves the app opens in a new tab with `target="_blank"` and `rel="noopener noreferrer"`, shows the external link icon, and has an `aria-label` that starts with the visible text and ends with "(opens in a new tab)".
-- `index.html` keeps this head structure: title, description, theme-color, color-scheme, icon, manifest, Open Graph tags (type, locale, site name, title, description) and Twitter card tags. Add `og:image` and `og:url` once the app has a public address.
+- `index.html` keeps this head structure: title of up to 60 characters, description of 70 to 160 characters, author, theme-color, color-scheme, `format-detection` with `telephone=no`, `apple-mobile-web-app-title`, the SVG icon, the apple touch icon, the manifest, Open Graph tags (type, locale, site name, title, description), Twitter card tags and `WebApplication` JSON-LD with the author. The body starts with a `noscript` message.
+- The PNG icons in `public/` are rendered from `logo.svg`. The apple touch icon and the maskable icon use a square tile without rounded corners, because the system rounds or crops them, and the maskable icon scales the mark to 80% so it stays inside the safe circle.
+- `public/robots.txt` allows the app and disallows `/api/`. Add `canonical`, `og:url`, `og:image`, `twitter:image` and a sitemap once the app has a public address, since they need absolute URLs.
 
 ## Docs
 
