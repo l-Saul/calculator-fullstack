@@ -2,6 +2,8 @@
 
 A full-stack calculator. A Go REST API does the math and a React + TypeScript web app sends every calculation to it. It supports addition, subtraction, multiplication, division, exponentiation, square root and percentage.
 
+![The calculator showing 0.1 + 0.2 = 0.3](docs/screenshot.png)
+
 ## Setup
 
 You need Go 1.27+, Node.js 22.12+ and a macOS or Linux terminal (on Windows, use WSL). After cloning, two commands start everything.
@@ -122,7 +124,7 @@ make coverage    # HTML reports in apps/api-calculator/coverage.html and apps/we
 | API (Go) | 98.8% |
 | Web app (React) | 99.2% |
 
-The API tests check each operation, laws of arithmetic such as `a + b = b + a` and `(a / b) * b = a` on hundreds of number pairs, every error the API returns, generated request bodies and graceful shutdown. The web tests check input validation, the API client, and the screen with a fake API, including errors, the loading state and answers that arrive after the numbers changed. Both suites were checked by injecting realistic bugs, and every bug is caught.
+The API tests check each operation, laws of arithmetic such as `a + b = b + a` and `(a / b) * b = a` on hundreds of number pairs, every error the API returns, generated request bodies and graceful shutdown. The web tests check input validation, the API client, and the screen with a fake API, including errors, the loading state and answers that arrive after the numbers changed. Both suites were also checked with mutation testing. Python scripts injected realistic bugs one at a time, such as a swapped operand or a removed zero check, and the tests caught every one.
 
 ## Design decisions
 
@@ -148,8 +150,15 @@ The reasons behind these and other choices are in [docs/back.md](docs/back.md), 
 ## Future improvements
 
 - **Expressions.** Accept a full expression such as `1 × 2 + 3 / 2` and return `3.5`, following operator precedence and parentheses. This needs an expression endpoint with a parser in the API and a keypad-style interface built around it.
+- **Localized numbers.** Read and show numbers in the format of the user's region, such as `1.234,5` in Brazil and `1,234.5` in the United States, with the browser's `Intl.NumberFormat`. The API keeps standard JSON numbers, so only the web app changes.
 - **Financial functions**, like those of financial calculators: time value of money, net present value, internal rate of return and amortization schedules.
 - **Scientific functions:** trigonometry, logarithms, factorials and constants such as π and e.
+
+## How I worked with AI
+
+I built this project with Claude Code as a pair programmer, to move faster. The AI wrote most of the code, and the engineering was mine. I designed the architecture, set the coding and testing rules, researched what I needed, made every trade-off and reviewed every change.
+
+I worked in short loops. I gave the goal and the constraints, the AI wrote the code, and I checked the result against the assignment, usually adding a verification step. That is where the property tests for the laws of arithmetic, the mutation testing and the end-to-end check in a real browser came from. The AI never committed. Every commit was mine, and the full prompt history is available on request.
 
 ## Project structure
 

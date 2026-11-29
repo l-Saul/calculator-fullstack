@@ -40,4 +40,4 @@ The logo is an original SVG mark used as favicon, manifest icon and navbar mark,
 
 ### Tests
 
-Tests sit next to their files and find elements by role and label, the way a user does. The full path was also checked in headless Chrome against the real API, covering all operations, every calculation error, invalid input, a phone viewport and an API that is down. The suite was checked by injecting 32 realistic bugs, and all are caught by the tests or by the types.
+Tests sit next to their files and find elements by role and label, the way a user does. The full path was also checked in headless Chrome against the real API, covering all operations, every calculation error, invalid input, a phone viewport and an API that is down. A Python mutation script injected 32 realistic bugs one at a time, and all were caught by the tests or by the types.
