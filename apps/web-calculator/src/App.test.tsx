@@ -1,11 +1,25 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { jsonResponse } from './test/responses'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('App', () => {
-  it('renders the calculator title', () => {
+  it('sends calculations to the API through fetch on a relative path', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(200, { operation: 'add', result: 5 })))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
     render(<App />)
 
-    expect(screen.getByRole('heading', { name: 'Calculator' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('First number'), '2')
+    await user.type(screen.getByLabelText('Second number'), '3')
+    await user.click(screen.getByRole('button', { name: 'Calculate' }))
+
+    expect(await screen.findByText('2 + 3 = 5')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/add', expect.objectContaining({ method: 'POST' }))
   })
 })

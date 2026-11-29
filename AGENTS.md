@@ -125,7 +125,9 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 ### TypeScript and React
 
 - React components are functions, never classes. Components and exported functions use `function` declarations, such as `export default function Keypad()`. Arrow functions are fine for callbacks, event handlers and small local helpers.
-- Logic without UI goes in classes. Examples are the API client, error types that extend `Error`, and input validation.
+- Logic without UI goes in classes. Examples are `CalculatorOperation`, `CalculatorClient`, `ApiError` and `InputValidator`.
+- The web app only checks the format of the numbers. Every mathematical rule and every result comes from the API, and the screen shows the API answer as it comes.
+- Components receive a `CalculationService` instead of creating the client, so tests can pass a fake. Only `App` creates `CalculatorClient`.
 - `erasableSyntaxOnly` is on. Use union types instead of `enum`, declare class fields explicitly instead of constructor parameter properties, and do not use namespaces.
 - Strict mode is on. Avoid `any` and the non-null assertion `!`.
 - Test files sit next to the code, as in `Name.test.tsx`. Find elements by role, label or visible text.

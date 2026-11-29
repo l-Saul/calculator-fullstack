@@ -2,7 +2,7 @@
 
 A calculator with a Go REST API and a React + TypeScript web app. The web app sends each operation to the API, which validates the input and returns the result as JSON.
 
-Status: the API with all seven operations is done and tested. The web app UI is being built.
+Status: the API and a basic web app are done and tested. The web app still uses a neutral gray look until its visual design is defined.
 
 ## Requirements
 
@@ -100,8 +100,11 @@ go test -run='^$' -fuzz=FuzzOperationRequests -fuzztime=60s ./internal/httpapi
 go tool cover -html=coverage.out -o coverage.html
 ```
 
+The web app tests sit next to their files, as in `src/components/Calculator.test.tsx`. They use a fake API service to check the screen, including invalid input, API errors, the loading state and answers that arrive after the numbers changed.
+
 ```bash
 cd apps/web-calculator
+npm test
 npm run coverage   # summary in the terminal, full report in coverage/index.html
 ```
 
@@ -205,6 +208,9 @@ New work is done on `dev`. `main` only receives code through `make production`, 
 - The browser always talks to one origin. Vite proxies `/api` in development and nginx does it in Docker, so there is no CORS setup.
 - The API uses only the Go standard library.
 - Every error response has the same JSON format with a stable `code`.
+- The web app is a form. The user picks an operation, types the numbers and sees the calculation written out, such as `10 ÷ 4 = 2.5`.
+- The web app only checks that each field holds a number. Every mathematical rule and every result comes from the API.
+- Changing a number cancels the request in flight, so an old answer never appears for new numbers.
 
 The reasons behind each choice are in [shared](docs/shared/decisions.md), [backend](docs/back/decisions.md) and [frontend](docs/front/decisions.md) decisions.
 
