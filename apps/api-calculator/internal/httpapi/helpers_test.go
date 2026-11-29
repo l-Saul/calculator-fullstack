@@ -37,11 +37,6 @@ func postJSON(path, body string) apiRequest {
 	return apiRequest{method: http.MethodPost, path: path, contentType: "application/json", body: body}
 }
 
-func (r apiRequest) withMethod(method string) apiRequest {
-	r.method = method
-	return r
-}
-
 func (r apiRequest) send(handler http.Handler) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(r.method, r.path, strings.NewReader(r.body))
 	if r.contentType != "" {

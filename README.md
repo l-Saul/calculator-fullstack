@@ -155,7 +155,7 @@ curl -X POST http://localhost:7341/api/v1/divide \
 | 400 | `invalid_json` | The body is empty, is not valid JSON, or is not a single JSON object. |
 | 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, the body has an unknown or repeated field, or `b` is sent to `/sqrt`. Field names are case-sensitive. |
 | 404 | `not_found` | The route does not exist, such as `/api/v1/modulo`, or the path is not canonical, such as `/api/v1//add`. |
-| 405 | `method_not_allowed` | The method is not `POST`. |
+| 405 | `method_not_allowed` | The method is not `POST` on an operation, or not `GET` on `/healthz`. |
 | 413 | `request_too_large` | The body is larger than 1 KiB. |
 | 415 | `unsupported_media_type` | `Content-Type` is not `application/json`. |
 | 422 | `division_by_zero` | `b` is zero on `/divide`, or `a` is zero and `b` is negative on `/power`. |
@@ -207,3 +207,14 @@ New work is done on `dev`. `main` only receives code through `make production`, 
 - Every error response has the same JSON format with a stable `code`.
 
 The reasons behind each choice are in [shared](docs/shared/decisions.md), [backend](docs/back/decisions.md) and [frontend](docs/front/decisions.md) decisions.
+
+## Assumptions
+
+- Numbers are JSON numbers read as 64-bit floats, so they go up to about ±1.8e308 and keep 15 significant digits. Results are rounded to 15 digits, a result too small to represent becomes `0`, and `-0` is returned as `0`.
+- `percentage` means `a` percent of `b`.
+- `0 ^ 0` is `1`, as on most calculators.
+- Division by zero is always an error, including `0 / 0` and zero raised to a negative exponent, instead of returning infinity or NaN.
+- A negative base with a fractional exponent is rejected as not a real number. This includes `(-8) ^ (1/3)`, whose real cube root is `-2`, because `1/3` has no exact float64 form.
+- The square root takes only `a`. Sending `b` is an error instead of being ignored, so a client bug does not go unnoticed.
+- The API is stateless and keeps no history of calculations.
+- The API sends no CORS headers. Browsers reach it through the same origin as the web app, using the Vite proxy in development and nginx in Docker. Other clients, such as `curl`, call it directly.
