@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -19,7 +19,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Second number'), '3')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
-    expect(await screen.findByText('2 + 3 = 5')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2 + 3 = 5'))
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/add', expect.objectContaining({ method: 'POST' }))
   })
 })

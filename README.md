@@ -2,7 +2,7 @@
 
 A calculator with a Go REST API and a React + TypeScript web app. The web app sends each operation to the API, which validates the input and returns the result as JSON.
 
-Status: the API and a basic web app are done and tested. The web app still uses a neutral gray look until its visual design is defined.
+Status: the API and the web app are done and tested.
 
 ## Requirements
 
@@ -211,6 +211,7 @@ New work is done on `dev`. `main` only receives code through `make production`, 
 - The web app is a form. The user picks an operation, types the numbers and sees the calculation written out, such as `10 ÷ 4 = 2.5`.
 - The web app only checks that each field holds a number. Every mathematical rule and every result comes from the API.
 - Changing a number cancels the request in flight, so an old answer never appears for new numbers.
+- The web app has a dark design system kept in CSS variables, with every animation behind `prefers-reduced-motion`. The rules are in `AGENTS.md`.
 
 The reasons behind each choice are in [shared](docs/shared/decisions.md), [backend](docs/back/decisions.md) and [frontend](docs/front/decisions.md) decisions.
 

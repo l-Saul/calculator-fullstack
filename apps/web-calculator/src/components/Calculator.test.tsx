@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/ApiError'
@@ -13,6 +13,10 @@ function renderCalculator(answer: (operands: unknown) => Promise<number> = () =>
   return { calculate, user }
 }
 
+async function expectResult(text: string) {
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(text))
+}
+
 describe('Calculator', () => {
   it('sends the chosen operation to the service and shows the answer', async () => {
     const { calculate, user } = renderCalculator(() => Promise.resolve(2.5))
@@ -22,7 +26,7 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('Divisor'), '4')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('10 ÷ 4 = 2.5')
+    await expectResult('10 ÷ 4 = 2.5')
     expect(calculate).toHaveBeenCalledWith('divide', { a: 10, b: 4 }, expect.any(AbortSignal))
   })
 
@@ -33,7 +37,7 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('Second number'), '2')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
-    expect(await screen.findByText('2 + 2 = 42')).toBeInTheDocument()
+    await expectResult('2 + 2 = 42')
   })
 
   it('asks for a single number for the square root and sends only that number', async () => {
@@ -44,7 +48,7 @@ describe('Calculator', () => {
     expect(screen.getAllByRole('textbox')).toHaveLength(1)
     await user.type(screen.getByLabelText('Number'), '16')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
-    expect(await screen.findByText('√16 = 4')).toBeInTheDocument()
+    await expectResult('√16 = 4')
     expect(calculate).toHaveBeenCalledWith('sqrt', { a: 16 }, expect.any(AbortSignal))
   })
 
@@ -54,7 +58,7 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('First number'), '2')
     await user.type(screen.getByLabelText('Second number'), '3{Enter}')
 
-    expect(await screen.findByText('2 + 3 = 5')).toBeInTheDocument()
+    await expectResult('2 + 3 = 5')
     expect(calculate).toHaveBeenCalledOnce()
   })
 
@@ -119,7 +123,7 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('First number'), '1')
     await user.type(screen.getByLabelText('Second number'), '2')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
-    await screen.findByText('1 + 2 = 3')
+    await expectResult('1 + 2 = 3')
     await user.type(screen.getByLabelText('Second number'), '0')
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
@@ -133,10 +137,12 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('Second number'), '2')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
     await user.type(screen.getByLabelText('Second number'), '0')
-    lateAnswer.resolve(3)
+    await act(async () => {
+      lateAnswer.resolve(3)
+      await lateAnswer.promise
+    })
 
-    const firstSignal = calculate.mock.calls[0][2]
-    expect(firstSignal?.aborted).toBe(true)
-    await expect(screen.findByText('1 + 2 = 3', {}, { timeout: 100 })).rejects.toThrow()
+    expect(calculate.mock.calls[0][2]?.aborted).toBe(true)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 })

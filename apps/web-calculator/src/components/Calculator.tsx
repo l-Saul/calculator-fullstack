@@ -24,13 +24,17 @@ export function Calculator({ service }: CalculatorProps) {
 
   return (
     <form className="calculator" aria-labelledby="calculator-title" onSubmit={handleSubmit} noValidate>
-      <h1 id="calculator-title">Calculator</h1>
+      <h2 id="calculator-title" className="calculator-title">
+        Calculator
+      </h2>
       <OperationPicker selected={operation.name} onSelect={selectOperation} />
-      <NumberField id="a" label={operation.fields[0]} value={inputs.a} error={fieldErrors.a} onChange={(value) => changeInput('a', value)} />
-      {operation.arity === 2 && (
-        <NumberField id="b" label={operation.fields[1]} value={inputs.b} error={fieldErrors.b} onChange={(value) => changeInput('b', value)} />
-      )}
-      <button type="submit" disabled={isCalculating}>
+      <div className="fields">
+        <NumberField id="a" label={operation.fields[0]} value={inputs.a} error={fieldErrors.a} onChange={(value) => changeInput('a', value)} />
+        {operation.arity === 2 && (
+          <NumberField id="b" label={operation.fields[1]} value={inputs.b} error={fieldErrors.b} onChange={(value) => changeInput('b', value)} />
+        )}
+      </div>
+      <button type="submit" className="calculate-button" disabled={isCalculating}>
         {isCalculating ? 'Calculating...' : 'Calculate'}
       </button>
       <ResultDisplay outcome={outcome} />

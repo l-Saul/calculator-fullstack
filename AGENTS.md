@@ -131,7 +131,62 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - `erasableSyntaxOnly` is on. Use union types instead of `enum`, declare class fields explicitly instead of constructor parameter properties, and do not use namespaces.
 - Strict mode is on. Avoid `any` and the non-null assertion `!`.
 - Test files sit next to the code, as in `Name.test.tsx`. Find elements by role, label or visible text.
-- Visual design is out of scope for now. Use only neutral grays and do not add colors or styling work until asked.
+- Follow the design system below for every visual change.
+
+## Design system
+
+The web app has one visual language. Its tokens are CSS variables at the top of `apps/web-calculator/src/index.css`. Use a token instead of a raw value, and add a new token there before using a value the list does not have.
+
+### Colors
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--color-night` | `#201733` | Page and navbar background |
+| `--color-night-raised` | `#241b3b` | Cards |
+| `--color-night-high` | `#2e1c52` | Hover surfaces |
+| `--color-plum` | `#382757` | Deep accents |
+| `--color-violet` | `#8333d4` | Logo and soft background glows |
+| `--color-glint` | `#e79cff` | Glint ring of the primary button |
+| `--color-mint` | `#9ff4d9` | The single accent: selected option, primary button, result, focus ring |
+| `--color-lavender` | `#f2e6ff` | Text on dark surfaces |
+| `--color-lavender-muted` | lavender at 72% | Labels and secondary text |
+| `--color-line` | lavender at 14% | Borders and dividers |
+| `--color-danger` | `#ffa3b5` | Errors |
+
+- The interface is dark. Text is lavender on night, never pure white on black.
+- Mint marks only what matters most on a screen, such as the selected option, the primary action and the result. Use it sparingly.
+- Violet appears in the logo and in soft radial glows behind the content, not on text or buttons.
+- Errors use the danger color on a tinted background and always come with text, never color alone.
+- Text keeps a contrast of at least 4.5:1 with its background.
+
+### Typography
+
+- Satoshi, loaded in `index.html` from its official free font service, with weights 400, 500 and 700 and `system-ui` as fallback. Font files are not committed.
+- Headings use weight 700, line-height 1.1, letter-spacing -0.02em and a fluid size with `clamp`.
+- Body text is 1rem with line-height 1.5. Labels are 0.875rem, weight 500, in muted lavender.
+- Inputs use at least 1rem, so phones do not zoom in on focus.
+
+### Shapes and depth
+
+- Buttons, chips and tags are pills (`--radius-pill`). Cards use `--radius-card` and fields use `--radius-field`.
+- Cards have a 1px `--color-line` border and `--shadow-card`.
+- Focus shows the mint ring `--shadow-focus`. Never remove an outline without that replacement.
+
+### Motion
+
+- Every animation sits inside `@media (prefers-reduced-motion: no-preference)`. With reduced motion the page is static and complete.
+- Headings enter with blur-in, from opacity 0 and a 14px blur to clear, over 1s ease-out. Cards rise 16px over 0.8s with `--ease-out-soft`. Each new result replays blur-in over 0.5s.
+- Interactions use color and shadow transitions of 150 to 200ms with `--ease-standard`, and pressed elements scale to 0.97.
+- The primary button shows a conic-gradient glint ring that spins while it is hovered or focused.
+- Animate only opacity, transform and filter, never layout properties.
+
+### Brand and page head
+
+- The logo is an original mark in `public/logo.svg`, a mint equals sign on a violet tile with a lavender spark. It is the favicon, the manifest icon and the navbar mark.
+- Never use logos, wordmarks, illustrations, images or copy from any other brand.
+- The footer credits the author, Luis H Saul, with a link to the portfolio. Keep it on every layout.
+- A link that leaves the app opens in a new tab with `target="_blank"` and `rel="noopener noreferrer"`, shows the external link icon, and has an `aria-label` that starts with the visible text and ends with "(opens in a new tab)".
+- `index.html` keeps this head structure: title, description, theme-color, color-scheme, icon, manifest, Open Graph tags (type, locale, site name, title, description) and Twitter card tags. Add `og:image` and `og:url` once the app has a public address.
 
 ## Docs
 

@@ -58,6 +58,26 @@ The web app has its own Dockerfile. It builds the static files with Node and ser
 
 Each test file sits next to the file it tests, as in `Calculator.test.tsx`. Tests use Vitest with Testing Library and find elements by role and label, the way a user does, so they break when behavior changes and not when the markup is reorganized. The suite was checked by injecting 30 realistic bugs, such as a cancelled request still updating the screen, an error not linked to its field or a submit that reloads the page, and all 30 are caught.
 
-### Neutral look for now
+### A dark design system in CSS variables
 
-The UI uses plain grays from `index.css` until layout and colors are designed. Styling stays out of the components, so it can change later without touching logic.
+Every color, radius, shadow, easing curve and duration is a CSS variable at the top of `index.css`, and the rules for using them are in `AGENTS.md`. The interface is dark, with lavender text on a deep night background, soft violet glows behind the content and mint as the single accent for the selected option, the primary button, the result and the focus ring. Components only carry class names, so a later change to the look touches one file and no logic.
+
+### Satoshi from its official font service
+
+The font is Satoshi, free for commercial use and loaded from its official service in `index.html`, with `system-ui` as fallback. The font files are not part of the repository, which respects the font license. Text stays readable with the fallback while the font loads or when the service cannot be reached.
+
+### Motion that respects the user
+
+Headings fade in from a blur, the card rises into place, each new result replays a short blur-in, and the primary button shows a spinning glint ring on hover or focus. All of it sits inside `prefers-reduced-motion: no-preference`, so a user who asks for less motion gets a static, complete page. Only opacity, transform and filter are animated, which keeps the browser from recalculating the layout on every frame.
+
+### An original logo and a complete page head
+
+The logo is an original mark, a mint equals sign on a violet tile, used as the favicon, the manifest icon and the navbar mark. `index.html` carries the title, description, theme color, color scheme, manifest, Open Graph and Twitter card tags, so the page has a proper title and preview when it is shared or installed. `og:image` and `og:url` need a public address and are left out until the app has one.
+
+### External links say they open a new tab
+
+The footer credits the author with a link to the portfolio, which opens in a new tab. `rel="noopener noreferrer"` keeps the opened page from controlling the calculator tab. An icon shows the new tab to sighted users, and the `aria-label` "Luis H Saul (opens in a new tab)" tells screen reader users the same thing. The label starts with the visible name, so voice control users can still activate the link by saying what they see.
+
+### Checked on real screen sizes
+
+The layout was checked in a headless browser at 1280, 390 and 320 pixels wide, with and without reduced motion. The operation chips wrap from three columns to one, the two fields stack on narrow screens, and nothing overflows horizontally.
