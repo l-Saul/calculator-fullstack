@@ -1,0 +1,38 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?
+
+# Private AI context. AGENTS.md is the shared version.
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Runtime files of make dev and make docker
+.run/
+
+# Environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# API (apps/api-calculator)
+apps/api-calculator/bin/
+go.work
+go.work.sum
+*.test
+coverage.out
+coverage.html
+
+# Web app (apps/web-calculator)
+node_modules/
+dist/
+coverage/
+*.local
+*.log
+*.tsbuildinfo
+vite.config.*.timestamp-*
