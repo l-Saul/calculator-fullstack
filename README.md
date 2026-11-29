@@ -90,11 +90,12 @@ docker build -t calculator-web apps/web-calculator
 
 `make check` runs every test of both apps. `make coverage` writes an HTML report for each app, at `apps/api-calculator/coverage.html` and `apps/web-calculator/coverage/index.html`, and prints the API coverage per function. The commands below do the same for one app at a time.
 
-The API tests sit next to the code they test, as in `internal/calculator/add_test.go`. They cover each operation and every error the API can return.
+The API tests sit next to the code they test, as in `internal/calculator/add_test.go`. Each operation has a few anchor examples and its own rules, `FuzzArithmeticLaws` checks laws such as `a + b = b + a` and `(a / b) * b = a` on hundreds of number pairs, and the HTTP tests cover every route and every error the API can return.
 
 ```bash
 cd apps/api-calculator
-go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out
+go test -coverpkg=./internal/... -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out
+go test -run='^$' -fuzz=FuzzArithmeticLaws -fuzztime=60s ./internal/calculator
 go test -run='^$' -fuzz=FuzzOperationRequests -fuzztime=60s ./internal/httpapi
 go tool cover -html=coverage.out -o coverage.html
 ```

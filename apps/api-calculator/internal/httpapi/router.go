@@ -12,12 +12,10 @@ import (
 // the current routes instead of replacing them.
 const apiPrefix = "/api/v1/"
 
-// NewRouter wires every route and middleware of the service.
-//
-// Each operation gets its own route, such as /api/v1/add. Any other path
+// NewRouter wires every route and middleware of the service. Each
+// operation gets its own route, such as /api/v1/add, and any other path
 // answers with a JSON 404, so clients always receive the standard error
-// format. The request logger wraps the panic recoverer, so a request that
-// panics is still logged with status 500.
+// format.
 func NewRouter(logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", handleHealth)
@@ -27,12 +25,16 @@ func NewRouter(logger *slog.Logger) http.Handler {
 	}
 	mux.HandleFunc("/", handleNotFound)
 
-	var handler http.Handler = mux
+	return withMiddleware(mux, logger)
+}
+
+// withMiddleware wraps handler with the middleware chain. The request
+// logger is the outermost layer, so a request that panics is still logged
+// with the 500 status written by the panic recoverer.
+func withMiddleware(handler http.Handler, logger *slog.Logger) http.Handler {
 	handler = newCanonicalPathGuard(handler)
 	handler = newPanicRecoverer(handler, logger)
-	handler = newRequestLogger(handler, logger)
-
-	return handler
+	return newRequestLogger(handler, logger)
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {

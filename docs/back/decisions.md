@@ -104,11 +104,19 @@ Logs are JSON lines written by `log/slog`, with one line per request holding met
 
 ### Black-box tests next to the code
 
-Each test file sits next to the file it tests, as Go expects, such as `add.go` and `add_test.go`. The tests use the external test package, such as `package calculator_test`, so they see only what is exported and the API tests send requests through `NewRouter` the same way a client does. The middleware constructors stay unexported, and `export_test.go` exposes them to the tests only, since files ending in `_test.go` are left out of normal builds. A Go reviewer finds each test where it is expected, and coverage comes straight from `go test -cover`.
+Each test file sits next to the file it tests, as Go expects, such as `add.go` and `add_test.go`. The tests use the external test package, such as `package calculator_test`, so they see only what is exported and the API tests send requests through `NewRouter` the same way a client does. The middleware constructors stay unexported, and `export_test.go` exposes them to the tests only, since files ending in `_test.go` are left out of normal builds. A Go reviewer finds each test where it is expected. Coverage is measured with `-coverpkg=./internal/...`, because the HTTP tests also exercise the calculator package and Go only counts a package's own tests by default.
 
 ### Tests without a running server
 
-Tests use only `testing` and `net/http/httptest`. Handlers are called with a response recorder, so the suite runs in under a second and needs no open port. Every error the API can return has at least one test, and success cases compare the raw body, so a detail like `-0` instead of `0` is caught.
+Tests use only `testing` and `net/http/httptest`. Handlers are called with a response recorder, so the suite runs in about a second and needs no open port. The only exception is the graceful shutdown test, which starts the real server on a free port, begins a slow request, sends the stop signal, and requires the request to finish with 200. Every error the API can return has at least one test, and success cases compare the raw body, so a detail like `-0` instead of `0` is caught.
+
+### Laws of arithmetic instead of only examples
+
+Hand-picked examples only prove the cases someone thought of, and an expected value computed with the same formula as the code proves nothing. `FuzzArithmeticLaws` checks rules that hold for any correct calculator on every pair from a sample grid of signs, zeros, inexact decimals and magnitudes up to the float64 limit. These include `a + b = b + a`, `a - b = -(b - a)`, `a * 1 = a`, `(a / b) * b = a`, `a ^ 2 = a * a`, `a ^ -1 = 1 / a`, `a ^ 0.5 = sqrt(a)`, `sqrt(a * a) = |a|` and `a% of b = b% of a`, plus the sign rule of multiplication and division. Each operation keeps a few anchor examples and the cases that are its own rules, such as division by zero or a negative base with a fractional exponent. Laws that compare inexact results accept a relative difference of 1e-12, far above what rounding to 15 digits adds, and numbers below 1e-290 are skipped because float64 itself keeps fewer digits there.
+
+### Tests are checked against real bugs
+
+The suite was measured by injecting 50 realistic bugs, one at a time, such as a swapped operand, a removed zero check, rounding to 17 digits, a missing header or a shutdown that cuts running requests. All 50 are caught. The same run showed which tests caught nothing new, and those were removed. Some tests only restated the implementation, such as one that read the expected routes from the same list the router uses. Others repeated the arithmetic at the HTTP layer. The laws alone catch 20 of the 25 bugs in the arithmetic. The other 5 are rounding, route names and arity, which the example and HTTP tests cover.
 
 ### Fuzzing the request handling
 

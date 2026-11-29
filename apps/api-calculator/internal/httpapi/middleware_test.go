@@ -32,10 +32,13 @@ func (teapotHandler) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusTeapot)
 }
 
-func TestPanicRecovererReturnsJSON500(t *testing.T) {
-	handler := httpapi.NewPanicRecoverer(panickingHandler{}, discardLogger())
+// A bug that panics must still give the client a JSON 500 and leave a log
+// line with that status, which depends on the order of the middleware.
+func TestPanicIsAnsweredAndLoggedAs500(t *testing.T) {
+	var logs bytes.Buffer
+	handler := httpapi.WithMiddleware(panickingHandler{}, slog.New(slog.NewTextHandler(&logs, nil)))
 
-	recorder := get("/api/v1/anything").send(handler)
+	recorder := get("/api/v1/add").send(handler)
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
@@ -43,19 +46,22 @@ func TestPanicRecovererReturnsJSON500(t *testing.T) {
 	if body := decodeError(t, recorder); body.Error.Code != "internal_error" {
 		t.Errorf("error code = %q, want %q", body.Error.Code, "internal_error")
 	}
+	for _, want := range []string{"panic recovered", "status=500"} {
+		if !strings.Contains(logs.String(), want) {
+			t.Errorf("logs do not contain %q:\n%s", want, logs.String())
+		}
+	}
 }
 
-func TestRequestLoggerRecordsStatus(t *testing.T) {
-	var output bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&output, nil))
-	handler := httpapi.NewRequestLogger(teapotHandler{}, logger)
+func TestRequestLoggerRecordsMethodPathAndStatus(t *testing.T) {
+	var logs bytes.Buffer
+	handler := httpapi.NewRequestLogger(teapotHandler{}, slog.New(slog.NewTextHandler(&logs, nil)))
 
 	get("/healthz").send(handler)
 
-	line := output.String()
 	for _, want := range []string{"method=GET", "path=/healthz", "status=418"} {
-		if !strings.Contains(line, want) {
-			t.Errorf("log line %q does not contain %q", line, want)
+		if !strings.Contains(logs.String(), want) {
+			t.Errorf("log line %q does not contain %q", logs.String(), want)
 		}
 	}
 }

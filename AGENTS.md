@@ -78,7 +78,7 @@ Run `make` to list every command.
 
 Per app, when only one side changed:
 
-- API tests and coverage: `cd apps/api-calculator && go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out`
+- API tests and coverage: `cd apps/api-calculator && go test -coverpkg=./internal/... -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out`
 - Web tests and coverage: `cd apps/web-calculator && npm run coverage`
 
 Run `make check` before calling a change done.
@@ -119,7 +119,8 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - Errors sent to clients use the `{"error": {"code", "message"}}` format. The routes, codes and statuses are documented in `README.md`. Keep the README, the tests and the code in sync.
 - Tests sit next to the code they test, as in `add.go` and `add_test.go`, and use the external test package, such as `package calculator_test`, so they see only exported identifiers. `export_test.go` exposes an unexported identifier to tests when one is needed. Every error the API can return needs a test.
 - Request bodies are decoded with `encoding/json/v2`, which matches field names exactly and rejects duplicates.
-- Tests use only `testing` and `net/http/httptest`. `FuzzOperationRequests` must keep passing when request handling changes.
+- Tests use only `testing` and `net/http/httptest`. `FuzzArithmeticLaws` and `FuzzOperationRequests` must keep passing when the math or the request handling changes.
+- A test must fail when the behavior it names breaks. Do not add a case from the same equivalence class as an existing one, do not derive the expected value with the same code or list the implementation uses, and keep the arithmetic in package calculator instead of repeating it in HTTP tests.
 
 ### TypeScript and React
 
