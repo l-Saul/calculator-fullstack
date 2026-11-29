@@ -1,16 +1,16 @@
 package calculator
 
-// Divide is the quotient a / b. A zero divisor, including negative zero,
+// Divide is the quotient A / B. A zero divisor, including negative zero,
 // returns ErrDivisionByZero.
-type Divide struct{}
+type Divide struct{ binary }
 
 func (Divide) Name() string {
 	return "divide"
 }
 
-func (Divide) Apply(a, b float64) (float64, error) {
-	if b == 0 {
+func (Divide) Apply(operands Operands) (float64, error) {
+	if operands.B == 0 {
 		return 0, ErrDivisionByZero
 	}
-	return a / b, nil
+	return operands.A / operands.B, nil
 }

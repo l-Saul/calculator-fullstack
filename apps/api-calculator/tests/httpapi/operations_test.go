@@ -80,12 +80,27 @@ func TestOperationsReturnTheResult(t *testing.T) {
 		{"fields in any order", postJSON("/api/v1/subtract", `{"b": 1, "a": 10}`), `{"operation":"subtract","result":9}`},
 		{"whitespace around the body", postJSON("/api/v1/add", "  {\"a\": 1, \"b\": 1}\n\n"), `{"operation":"add","result":2}`},
 		{"content type with charset", apiRequest{http.MethodPost, "/api/v1/add", "application/json; charset=utf-8", `{"a": 1, "b": 2}`}, `{"operation":"add","result":3}`},
+		{"power", postJSON("/api/v1/power", `{"a": 2, "b": 10}`), `{"operation":"power","result":1024}`},
+		{"power with negative exponent", postJSON("/api/v1/power", `{"a": 2, "b": -2}`), `{"operation":"power","result":0.25}`},
+		{"power with fractional exponent", postJSON("/api/v1/power", `{"a": 9, "b": 0.5}`), `{"operation":"power","result":3}`},
+		{"power with negative base", postJSON("/api/v1/power", `{"a": -2, "b": 3}`), `{"operation":"power","result":-8}`},
+		{"square root", postJSON("/api/v1/sqrt", `{"a": 16}`), `{"operation":"sqrt","result":4}`},
+		{"square root rounded to 15 digits", postJSON("/api/v1/sqrt", `{"a": 2}`), `{"operation":"sqrt","result":1.4142135623731}`},
+		{"square root of zero", postJSON("/api/v1/sqrt", `{"a": 0}`), `{"operation":"sqrt","result":0}`},
+		{"percentage", postJSON("/api/v1/percentage", `{"a": 20, "b": 150}`), `{"operation":"percentage","result":30}`},
+		{"decimal percentage", postJSON("/api/v1/percentage", `{"a": 12.5, "b": 80}`), `{"operation":"percentage","result":10}`},
+		{"negative percentage", postJSON("/api/v1/percentage", `{"a": -10, "b": 50}`), `{"operation":"percentage","result":-5}`},
 	})
 }
 
 func TestEveryOperationHasItsOwnRoute(t *testing.T) {
 	for _, operation := range calculator.Operations() {
-		recorder := postJSON("/api/v1/"+operation.Name(), `{"a": 6, "b": 3}`).send(newRouter())
+		requestBody := `{"a": 6, "b": 3}`
+		if operation.Arity() == 1 {
+			requestBody = `{"a": 9}`
+		}
+
+		recorder := postJSON("/api/v1/"+operation.Name(), requestBody).send(newRouter())
 		if recorder.Code != http.StatusOK {
 			t.Errorf("POST /api/v1/%s status = %d, want %d", operation.Name(), recorder.Code, http.StatusOK)
 			continue
@@ -132,6 +147,13 @@ func TestOperationsRejectInvalidOperands(t *testing.T) {
 		{"object operand", postJSON("/api/v1/add", `{"a": {"value": 1}, "b": 3}`), http.StatusBadRequest, "invalid_input"},
 		{"unknown field", postJSON("/api/v1/add", `{"a": 1, "b": 2, "c": 3}`), http.StatusBadRequest, "invalid_input"},
 		{"number above the float64 range", postJSON("/api/v1/add", `{"a": 1e400, "b": 1}`), http.StatusBadRequest, "invalid_input"},
+		{"power without exponent", postJSON("/api/v1/power", `{"a": 2}`), http.StatusBadRequest, "invalid_input"},
+		{"percentage without base", postJSON("/api/v1/percentage", `{"a": 20}`), http.StatusBadRequest, "invalid_input"},
+		{"percentage as text", postJSON("/api/v1/percentage", `{"a": "20%", "b": 150}`), http.StatusBadRequest, "invalid_input"},
+		{"square root without a", postJSON("/api/v1/sqrt", `{}`), http.StatusBadRequest, "invalid_input"},
+		{"square root with b", postJSON("/api/v1/sqrt", `{"a": 9, "b": 2}`), http.StatusBadRequest, "invalid_input"},
+		{"square root of text", postJSON("/api/v1/sqrt", `{"a": "nine"}`), http.StatusBadRequest, "invalid_input"},
+		{"square root with unknown field", postJSON("/api/v1/sqrt", `{"a": 9, "c": 1}`), http.StatusBadRequest, "invalid_input"},
 	})
 }
 
@@ -144,6 +166,11 @@ func TestOperationsRejectImpossibleCalculations(t *testing.T) {
 		{"difference out of range", postJSON("/api/v1/subtract", `{"a": -1.7e308, "b": 1.7e308}`), http.StatusUnprocessableEntity, "result_out_of_range"},
 		{"product out of range", postJSON("/api/v1/multiply", `{"a": 1e308, "b": 10}`), http.StatusUnprocessableEntity, "result_out_of_range"},
 		{"quotient out of range", postJSON("/api/v1/divide", `{"a": 1e308, "b": 0.1}`), http.StatusUnprocessableEntity, "result_out_of_range"},
+		{"zero to a negative power", postJSON("/api/v1/power", `{"a": 0, "b": -1}`), http.StatusUnprocessableEntity, "division_by_zero"},
+		{"negative base with fractional exponent", postJSON("/api/v1/power", `{"a": -8, "b": 0.5}`), http.StatusUnprocessableEntity, "not_a_real_number"},
+		{"power out of range", postJSON("/api/v1/power", `{"a": 10, "b": 400}`), http.StatusUnprocessableEntity, "result_out_of_range"},
+		{"square root of a negative number", postJSON("/api/v1/sqrt", `{"a": -4}`), http.StatusUnprocessableEntity, "not_a_real_number"},
+		{"percentage out of range", postJSON("/api/v1/percentage", `{"a": 1e308, "b": 1e308}`), http.StatusUnprocessableEntity, "result_out_of_range"},
 	})
 }
 
@@ -158,6 +185,8 @@ func TestOperationsRejectWrongContentType(t *testing.T) {
 func TestOperationsRejectWrongRoutesAndMethods(t *testing.T) {
 	runErrorCases(t, []errorCase{
 		{"GET instead of POST", apiRequest{http.MethodGet, "/api/v1/add", "", ""}, http.StatusMethodNotAllowed, "method_not_allowed"},
+		{"GET on the square root", apiRequest{http.MethodGet, "/api/v1/sqrt", "", ""}, http.StatusMethodNotAllowed, "method_not_allowed"},
+		{"long name for square root", postJSON("/api/v1/square-root", `{"a": 9}`), http.StatusNotFound, "not_found"},
 		{"PUT instead of POST", postJSON("/api/v1/add", `{"a": 1, "b": 2}`).withMethod(http.MethodPut), http.StatusMethodNotAllowed, "method_not_allowed"},
 		{"unknown operation", postJSON("/api/v1/modulo", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},
 		{"operation names are case-sensitive", postJSON("/api/v1/ADD", `{"a": 1, "b": 2}`), http.StatusNotFound, "not_found"},

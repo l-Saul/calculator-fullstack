@@ -17,7 +17,7 @@ type calculationCase struct {
 
 // run also compares the sign bit, so a result of -0 fails when 0 is expected.
 func (tc calculationCase) run(t *testing.T) {
-	got, err := calculator.Calculate(tc.operation, tc.a, tc.b)
+	got, err := calculator.Calculate(tc.operation, calculator.Operands{A: tc.a, B: tc.b})
 	if err != nil {
 		t.Fatalf("Calculate(%s, %v, %v) error = %v", tc.operation.Name(), tc.a, tc.b, err)
 	}
@@ -34,7 +34,7 @@ type calculationErrorCase struct {
 }
 
 func (tc calculationErrorCase) run(t *testing.T) {
-	got, err := calculator.Calculate(tc.operation, tc.a, tc.b)
+	got, err := calculator.Calculate(tc.operation, calculator.Operands{A: tc.a, B: tc.b})
 	if !errors.Is(err, tc.wantErr) {
 		t.Errorf("Calculate(%s, %v, %v) = (%v, %v), want error %v", tc.operation.Name(), tc.a, tc.b, got, err, tc.wantErr)
 	}

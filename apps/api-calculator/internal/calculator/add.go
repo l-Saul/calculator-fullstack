@@ -1,12 +1,12 @@
 package calculator
 
-// Add is the sum a + b.
-type Add struct{}
+// Add is the sum A + B.
+type Add struct{ binary }
 
 func (Add) Name() string {
 	return "add"
 }
 
-func (Add) Apply(a, b float64) (float64, error) {
-	return a + b, nil
+func (Add) Apply(operands Operands) (float64, error) {
+	return operands.A + operands.B, nil
 }

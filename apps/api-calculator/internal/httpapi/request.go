@@ -8,6 +8,8 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+
+	"github.com/l-Saul/calculator-fullstack/apps/api-calculator/internal/calculator"
 )
 
 // maxBodyBytes is far above any valid request, which holds two numbers.
@@ -20,13 +22,13 @@ type operandsRequest struct {
 	B *float64 `json:"b"`
 }
 
-// decodeOperands reads a JSON object with exactly the numeric fields "a"
-// and "b". It rejects other content types, bodies over maxBodyBytes,
-// unknown fields, trailing data, and values that are missing, null or not
-// numbers.
-func decodeOperands(w http.ResponseWriter, r *http.Request) (a, b float64, failure *apiError) {
+// decodeOperands reads a JSON object with the numeric field "a", plus "b"
+// when arity is 2. It rejects other content types, bodies over
+// maxBodyBytes, unknown fields, trailing data, values that are missing,
+// null or not numbers, and a "b" sent to an operation that takes only "a".
+func decodeOperands(w http.ResponseWriter, r *http.Request, arity int) (calculator.Operands, *apiError) {
 	if !hasJSONContentType(r) {
-		return 0, 0, &apiError{http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json"}
+		return calculator.Operands{}, &apiError{http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json"}
 	}
 
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -34,19 +36,25 @@ func decodeOperands(w http.ResponseWriter, r *http.Request) (a, b float64, failu
 
 	var body operandsRequest
 	if err := decoder.Decode(&body); err != nil {
-		return 0, 0, translateDecodeError(err)
+		return calculator.Operands{}, translateDecodeError(err)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return 0, 0, &apiError{http.StatusBadRequest, "invalid_json", "request body must contain a single JSON object"}
+		return calculator.Operands{}, &apiError{http.StatusBadRequest, "invalid_json", "request body must contain a single JSON object"}
 	}
 
 	if body.A == nil {
-		return 0, 0, missingField("a")
+		return calculator.Operands{}, missingField("a")
+	}
+	if arity == 1 {
+		if body.B != nil {
+			return calculator.Operands{}, &apiError{http.StatusBadRequest, "invalid_input", `this operation takes only field "a"`}
+		}
+		return calculator.Operands{A: *body.A}, nil
 	}
 	if body.B == nil {
-		return 0, 0, missingField("b")
+		return calculator.Operands{}, missingField("b")
 	}
-	return *body.A, *body.B, nil
+	return calculator.Operands{A: *body.A, B: *body.B}, nil
 }
 
 func hasJSONContentType(r *http.Request) bool {

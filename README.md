@@ -2,7 +2,7 @@
 
 A calculator with a Go REST API and a React + TypeScript web app. The web app sends each operation to the API, which validates the input and returns the result as JSON.
 
-Status: the API with the four basic operations is done and tested. The web app UI is being built.
+Status: the API with all seven operations is done and tested. The web app UI is being built.
 
 ## Requirements
 
@@ -104,7 +104,7 @@ npm run coverage   # summary in the terminal, full report in coverage/index.html
 
 ## API
 
-Each operation has its own route. It takes `POST` with `Content-Type: application/json` and a body with two numbers, `a` and `b`.
+Each operation has its own route. It takes `POST` with `Content-Type: application/json` and a body with two numbers, `a` and `b`. The square root takes only `a`.
 
 | Method | Route | Returns |
 | --- | --- | --- |
@@ -112,6 +112,9 @@ Each operation has its own route. It takes `POST` with `Content-Type: applicatio
 | POST | `/api/v1/subtract` | `a - b` |
 | POST | `/api/v1/multiply` | `a * b` |
 | POST | `/api/v1/divide` | `a / b` |
+| POST | `/api/v1/power` | `a` raised to the power `b` |
+| POST | `/api/v1/sqrt` | Square root of `a`. The body has only `a`. |
+| POST | `/api/v1/percentage` | `a` percent of `b`, so `20` and `150` give `30` |
 | GET | `/healthz` | `{"status":"ok"}` |
 
 ```bash
@@ -124,6 +127,11 @@ curl -X POST http://localhost:7341/api/v1/add \
   -H 'Content-Type: application/json' \
   -d '{"a": 0.1, "b": 0.2}'
 # {"operation":"add","result":0.3}
+
+curl -X POST http://localhost:7341/api/v1/sqrt \
+  -H 'Content-Type: application/json' \
+  -d '{"a": 16}'
+# {"operation":"sqrt","result":4}
 ```
 
 Results are rounded to 15 significant digits, the precision a float64 keeps for any decimal number. That is why `0.1 + 0.2` returns `0.3` and `1 / 3` returns `0.333333333333333`.
@@ -142,12 +150,13 @@ curl -X POST http://localhost:7341/api/v1/divide \
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `invalid_json` | The body is empty, is not valid JSON, or is not a single JSON object. |
-| 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, or the body has an unknown field. |
+| 400 | `invalid_input` | `a` or `b` is missing, null or not a number, a number is too large to read, the body has an unknown field, or `b` is sent to `/sqrt`. |
 | 404 | `not_found` | The route does not exist, such as `/api/v1/modulo`. |
 | 405 | `method_not_allowed` | The method is not `POST`. |
 | 413 | `request_too_large` | The body is larger than 1 KiB. |
 | 415 | `unsupported_media_type` | `Content-Type` is not `application/json`. |
-| 422 | `division_by_zero` | `b` is zero on `/divide`. |
+| 422 | `division_by_zero` | `b` is zero on `/divide`, or `a` is zero and `b` is negative on `/power`. |
+| 422 | `not_a_real_number` | The square root of a negative number, or a negative base with a fractional exponent on `/power`, such as `(-8)^0.5`. |
 | 422 | `result_out_of_range` | The result is too large to represent, as in `1e308 * 10`. |
 | 500 | `internal_error` | An unexpected server error. |
 

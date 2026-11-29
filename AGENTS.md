@@ -115,7 +115,7 @@ The web app runs on 7340 and the API on 7341. Vite proxies `/api` to the API, so
 - For subtests, give the test case type a `run(t *testing.T)` method and call `t.Run(tc.name, tc.run)`.
 - Expected failures, such as division by zero, are returned as errors. Never panic for them.
 - `internal/calculator` must not import `net/http` or `encoding/json`.
-- Each operation is one file in `internal/calculator` with a type that implements `Operation`, listed in `Operations()`. Its route is `/api/v1/<name>`.
+- Each operation is one file in `internal/calculator` with a type that implements `Operation`, listed in `Operations()`. It embeds `binary` or `unary` to declare how many operands it takes. Its route is `/api/v1/<name>`.
 - Errors sent to clients use the `{"error": {"code", "message"}}` format. The routes, codes and statuses are documented in `README.md`. Keep the README, the tests and the code in sync.
 - Tests live in `apps/api-calculator/tests/<package>/` and use only exported identifiers. Every error the API can return needs a test.
 - Tests use only `testing` and `net/http/httptest`.

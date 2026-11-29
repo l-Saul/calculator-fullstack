@@ -1,12 +1,12 @@
 package calculator
 
-// Multiply is the product a * b.
-type Multiply struct{}
+// Multiply is the product A * B.
+type Multiply struct{ binary }
 
 func (Multiply) Name() string {
 	return "multiply"
 }
 
-func (Multiply) Apply(a, b float64) (float64, error) {
-	return a * b, nil
+func (Multiply) Apply(operands Operands) (float64, error) {
+	return operands.A * operands.B, nil
 }

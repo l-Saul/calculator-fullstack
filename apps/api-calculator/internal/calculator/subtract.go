@@ -1,12 +1,12 @@
 package calculator
 
-// Subtract is the difference a - b.
-type Subtract struct{}
+// Subtract is the difference A - B.
+type Subtract struct{ binary }
 
 func (Subtract) Name() string {
 	return "subtract"
 }
 
-func (Subtract) Apply(a, b float64) (float64, error) {
-	return a - b, nil
+func (Subtract) Apply(operands Operands) (float64, error) {
+	return operands.A - operands.B, nil
 }

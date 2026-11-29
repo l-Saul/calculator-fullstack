@@ -16,6 +16,7 @@ var calculationErrors = []struct {
 	code string
 }{
 	{calculator.ErrDivisionByZero, "division_by_zero"},
+	{calculator.ErrNotRealNumber, "not_a_real_number"},
 	{calculator.ErrResultOutOfRange, "result_out_of_range"},
 }
 
@@ -25,7 +26,8 @@ type operationResponse struct {
 }
 
 // operationHandler serves one calculator operation at its own route. It
-// accepts only POST with a JSON body holding "a" and "b".
+// accepts only POST with a JSON body holding "a", plus "b" for operations
+// that take two numbers.
 type operationHandler struct {
 	operation calculator.Operation
 }
@@ -39,13 +41,13 @@ func (h *operationHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	a, b, failure := decodeOperands(w, r)
+	operands, failure := decodeOperands(w, r, h.operation.Arity())
 	if failure != nil {
 		failure.write(w)
 		return
 	}
 
-	result, err := calculator.Calculate(h.operation, a, b)
+	result, err := calculator.Calculate(h.operation, operands)
 	if err != nil {
 		translateCalculationError(err).write(w)
 		return

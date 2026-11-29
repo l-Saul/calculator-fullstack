@@ -16,7 +16,15 @@ The API has its own Dockerfile in `apps/api-calculator`. The build stage compile
 
 ### One file per operation
 
-Each operation lives in its own file in `internal/calculator`, such as `add.go` or `divide.go`, as a type that implements `Operation`. `Operations()` lists them, and the router gives each one its own route named after it, such as `/api/v1/add`. Adding an operation means adding one file and one line to that list, with no change to the HTTP layer.
+Each operation lives in its own file in `internal/calculator`, such as `add.go` or `sqrt.go`, as a type that implements `Operation`. `Operations()` lists them, and the router gives each one its own route named after it, such as `/api/v1/add`. Adding an operation means adding one file and one line to that list, with no change to the HTTP layer. The power, square root and percentage operations were added this way, without touching the router.
+
+### Arity through embedding
+
+The square root takes one number and every other operation takes two. Each operation embeds `binary` or `unary`, which provides its `Arity` method, so the rule is written once instead of in seven files. The request decoder reads the arity to require `b` for binary operations and to reject a `b` sent to the square root. `Apply` receives an `Operands` struct, so each operation reads `operands.A` and `operands.B` by name.
+
+### Rules of the optional operations
+
+`power` raises `a` to the exponent `b`. Zero to a negative exponent means dividing by zero and returns `division_by_zero`. A negative base with a fractional exponent, such as `(-8)^0.5`, has no real result and returns `not_a_real_number`, and so does the square root of a negative number. `percentage` is `a` percent of `b`, so `20` and `150` give `30`. It divides before multiplying, so `10` percent of `1e308` returns `1e307` instead of overflowing in the middle of the calculation.
 
 ### The math does not know about HTTP
 
@@ -32,7 +40,7 @@ A sum or product above about 1.8e308 becomes infinity in Go, and JSON cannot rep
 
 ### Strict request validation
 
-An operation accepts only `POST` with `Content-Type: application/json` and a body that is a single JSON object with the numeric fields `a` and `b`. Missing, null or non-numeric values, unknown fields, a second object after the first, and bodies over 1 KiB are all rejected, each with its own code. The handler never has to guess what a malformed request meant, and the client is told exactly what to fix.
+An operation accepts only `POST` with `Content-Type: application/json` and a body that is a single JSON object with the numeric fields `a` and `b`, or only `a` for the square root. Missing, null or non-numeric values, unknown fields, a `b` sent to the square root, a second object after the first, and bodies over 1 KiB are all rejected, each with its own code. The handler never has to guess what a malformed request meant, and the client is told exactly what to fix.
 
 ### 400 for malformed requests, 422 for impossible calculations
 
@@ -48,7 +56,7 @@ Everything except `main` lives in `internal/`. Go blocks imports of these packag
 
 ### Object orientation in Go
 
-Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. Each operation is a struct that implements `Operation`, so the router and `Calculate` work with any of them. Each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`.
+Go has no classes and no inheritance. Structs with methods play the role of classes, interfaces give polymorphism, and embedding reuses behavior. Each operation is a struct that implements `Operation`, so the router and `Calculate` work with any of them, and embeds `binary` or `unary` to inherit its arity. Each middleware is a struct that implements `http.Handler`, `Server` owns the server lifecycle, and `statusRecorder` embeds `http.ResponseWriter` to change only `WriteHeader`.
 
 ### No anonymous functions
 
