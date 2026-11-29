@@ -58,6 +58,14 @@ The web app has its own Dockerfile. It builds the static files with Node and ser
 
 Each test file sits next to the file it tests, as in `Calculator.test.tsx`. Tests use Vitest with Testing Library and find elements by role and label, the way a user does, so they break when behavior changes and not when the markup is reorganized. The suite was checked by injecting 30 realistic bugs, such as a cancelled request still updating the screen, an error not linked to its field or a submit that reloads the page, and all 30 are caught.
 
+### Contrast measured, not guessed
+
+The contrast of every text color on its background was computed with the WCAG formula. Two failed the 4.5:1 minimum, the footer note at 4.49:1 and the result hint at 3.35:1, both lavender at low opacity on the night background. They now share the `--color-lavender-hint` token at 56% opacity, which gives 5.30:1, and `AGENTS.md` records that nothing fainter is allowed. Raw colors outside `:root` were also moved into tokens, so a future change to the palette happens in one place.
+
+### Checked end to end in a real browser
+
+The unit tests use a fake service, so the full path was also checked by driving the real page in headless Chrome against the real Go API, through the Vite proxy. All seven operations, the four calculation errors, invalid input that sends no request, the single field of the square root, a phone viewport without horizontal overflow and an API that is down all behaved as expected, with no JavaScript errors in the console. The first run seemed to hang on the eighth request, but the cause was the test script, which did not read the terminal output and blocked the API's log writes. With the output read, 40 requests in a row passed.
+
 ### A dark design system in CSS variables
 
 Every color, radius, shadow, easing curve and duration is a CSS variable at the top of `index.css`, and the rules for using them are in `AGENTS.md`. The interface is dark, with lavender text on a deep night background, soft violet glows behind the content and mint as the single accent for the selected option, the primary button, the result and the focus ring. Components only carry class names, so a later change to the look touches one file and no logic.

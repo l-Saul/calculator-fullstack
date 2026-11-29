@@ -150,14 +150,26 @@ The web app has one visual language. Its tokens are CSS variables at the top of 
 | `--color-mint` | `#9ff4d9` | The single accent: selected option, primary button, result, focus ring |
 | `--color-lavender` | `#f2e6ff` | Text on dark surfaces |
 | `--color-lavender-muted` | lavender at 72% | Labels and secondary text |
+| `--color-lavender-hint` | lavender at 56% | Hints and small notes, the faintest text allowed |
 | `--color-line` | lavender at 14% | Borders and dividers |
+| `--color-line-strong` | lavender at 35% | Hover borders and link underlines |
+| `--color-night-translucent` | night at 85% | Navbar background over the blur |
+| `--color-violet-glow` | violet at 35% | Radial glow behind the content |
+| `--color-mint-glow` | mint at 8% | Second radial glow |
+| `--color-mint-line` | mint at 40% | Border of mint tags |
+| `--color-mint-dimmed` | mint at 60% | Disabled primary button |
+| `--color-glint-core` | `#ffffff` | Brightest point of the glint |
+| `--color-glint-fade` | glint at 20% | Tail of the glint |
 | `--color-danger` | `#ffa3b5` | Errors |
+| `--color-danger-soft` | danger at 10% | Error background |
+| `--color-danger-line` | danger at 40% | Error border |
 
 - The interface is dark. Text is lavender on night, never pure white on black.
 - Mint marks only what matters most on a screen, such as the selected option, the primary action and the result. Use it sparingly.
 - Violet appears in the logo and in soft radial glows behind the content, not on text or buttons.
 - Errors use the danger color on a tinted background and always come with text, never color alone.
-- Text keeps a contrast of at least 4.5:1 with its background.
+- Text keeps a contrast of at least 4.5:1 with its background, including hints and placeholders. Lavender below 56% opacity on night fails it.
+- No raw color values outside `:root`. The only exception is `#000` inside a CSS mask, which reads only opacity and is never visible.
 
 ### Typography
 
@@ -178,7 +190,7 @@ The web app has one visual language. Its tokens are CSS variables at the top of 
 - Headings enter with blur-in, from opacity 0 and a 14px blur to clear, over 1s ease-out. Cards rise 16px over 0.8s with `--ease-out-soft`. Each new result replays blur-in over 0.5s.
 - Interactions use color and shadow transitions of 150 to 200ms with `--ease-standard`, and pressed elements scale to 0.97.
 - The primary button shows a conic-gradient glint ring that spins while it is hovered or focused.
-- Animate only opacity, transform and filter, never layout properties.
+- Animate only opacity, transform, filter and custom properties that only repaint, such as the glint angle. Never animate layout properties such as width, height, margin or top.
 
 ### Brand and page head
 
