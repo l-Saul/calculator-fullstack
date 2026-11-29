@@ -16,6 +16,8 @@ main() {
   stop_docker_services
   stop_leftover_processes "$API_PORT"
   stop_leftover_processes "$WEB_PORT"
+  report_foreign_process "$API_PORT"
+  report_foreign_process "$WEB_PORT"
   echo "Everything is stopped."
 }
 
@@ -29,28 +31,13 @@ stop_docker_services() {
   fi
 }
 
-# Covers processes left behind when a make dev terminal was closed before
-# it could clean up. A process on the port is stopped only when its working
-# directory is inside this repository.
-stop_leftover_processes() {
+report_foreign_process() {
   local port="$1"
   local pid
 
   for pid in $(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true); do
-    if belongs_to_repository "$pid"; then
-      echo "Stopping process $pid on port $port..."
-      kill "$pid"
-      wait_for_exit "$pid"
-    else
-      echo "Port $port is used by PID $pid, which is outside this repository. Leaving it running."
-    fi
+    echo "Port $port is used by PID $pid, which is outside this repository. Leaving it running."
   done
-}
-
-belongs_to_repository() {
-  local working_dir
-  working_dir="$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"
-  [ "$working_dir" = "$ROOT_DIR" ] || [[ "$working_dir" == "$ROOT_DIR/"* ]]
 }
 
 main "$@"

@@ -15,11 +15,8 @@ help: ## List every command
 	@echo
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  make %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-install: ## Download every dependency of the API and the web app
-	@command -v go >/dev/null 2>&1 || { echo "Go 1.27 or newer is required. See https://go.dev/dl"; exit 1; }
-	@command -v npm >/dev/null 2>&1 || { echo "Node.js 22.12 or newer is required. See https://nodejs.org"; exit 1; }
-	cd apps/api-calculator && go mod download
-	cd apps/web-calculator && npm ci
+install: ## Check the required tools and download every dependency
+	@./scripts/install.sh
 
 dev: ## Start or restart the API and the web app locally, with hot reload
 	@./scripts/dev.sh
@@ -36,5 +33,5 @@ check: ## Run formatting, lint, type checks, tests and builds of both apps
 coverage: ## Generate the HTML coverage reports of both apps
 	@./scripts/coverage.sh
 
-production: ## Release dev to main after every check. Run by a person, never by an AI agent
+production: ## Release the dev branch to main after every check (maintainer only)
 	@./scripts/production.sh

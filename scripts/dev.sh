@@ -16,11 +16,14 @@ API_PID=""
 WEB_PID=""
 
 main() {
-  require_dependencies
+  require_tools
+  install_web_dependencies_if_needed
   replace_running_instance "$PID_FILE" "scripts/dev.sh"
   trap stop_on_interrupt INT TERM
   trap stop_all EXIT
 
+  stop_leftover_processes "$API_PORT"
+  stop_leftover_processes "$WEB_PORT"
   require_free_port "$API_PORT" "API_PORT"
   require_free_port "$WEB_PORT" "WEB_PORT"
 
@@ -33,9 +36,22 @@ main() {
   watch_processes
 }
 
-require_dependencies() {
-  if [ ! -d "$WEB_DIR/node_modules" ]; then
-    fail "Dependencies are missing. Run 'make install' first."
+require_tools() {
+  local tool
+  for tool in go npm curl lsof; do
+    require_command "$tool" "$tool is missing. Run 'make install' to see what to install."
+  done
+}
+
+# npm writes node_modules/.package-lock.json on every install, so a lock
+# file newer than it means the dependencies changed, for example after a
+# git pull.
+install_web_dependencies_if_needed() {
+  local installed="$WEB_DIR/node_modules/.package-lock.json"
+
+  if [ ! -f "$installed" ] || [ "$WEB_DIR/package-lock.json" -nt "$installed" ]; then
+    echo "Installing web app dependencies..."
+    (cd "$WEB_DIR" && npm ci --no-audit --no-fund)
   fi
 }
 

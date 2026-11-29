@@ -15,6 +15,15 @@ fail() {
   exit 1
 }
 
+require_command() {
+  local name="$1"
+  local message="$2"
+
+  if ! command -v "$name" >/dev/null 2>&1; then
+    fail "$message"
+  fi
+}
+
 require_docker() {
   if ! docker info >/dev/null 2>&1; then
     fail "Docker is not running. Start Docker and try again."
@@ -119,4 +128,26 @@ stop_process() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   fi
+}
+
+# Covers processes left behind when a terminal was closed before it could
+# clean up. A process on the port is stopped only when its working
+# directory is inside this repository, so other programs are never touched.
+stop_leftover_processes() {
+  local port="$1"
+  local pid
+
+  for pid in $(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true); do
+    if belongs_to_repository "$pid"; then
+      echo "Stopping a leftover process on port $port..."
+      kill "$pid"
+      wait_for_exit "$pid"
+    fi
+  done
+}
+
+belongs_to_repository() {
+  local working_dir
+  working_dir="$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"
+  [ "$working_dir" = "$ROOT_DIR" ] || [[ "$working_dir" == "$ROOT_DIR/"* ]]
 }
