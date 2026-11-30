@@ -4,7 +4,7 @@ The web app lives in `apps/web-calculator`. Decisions shared with the API are in
 
 ### Calculator keys, typed numbers
 
-The card looks like a calculator, with a display, a key for each operation and an equals key, but the numbers are typed in two fields. The user picks an operation, types one or two numbers and sees the calculation on the display, such as `10 ÷ 4 = 2.5`. Each operation maps to one API call, and the field labels change with it, such as Base and Exponent for the power. Digit keys need chained expressions with operator precedence, which is listed as a future improvement.
+The card looks like a calculator, with a display, a key for each operation and an equals key, but the numbers are typed in two fields. The user types one or two numbers, picks an operation and sees the calculation on the display, such as `10 ÷ 4 = 2.5`. Each operation maps to one API call, and the field labels change with it, such as Base and Exponent for the power. Digit keys need chained expressions with operator precedence, which is listed as a future improvement.
 
 ### The web app never calculates
 
@@ -28,11 +28,15 @@ The screen picks its text from the error `code`, never from the HTTP status. Kno
 
 ### Accessible by default
 
-The operation keys are radio buttons, field errors are linked with `aria-describedby` and `aria-invalid`, the result is an `output` live region and errors use `role="alert"`. Inputs are text fields, since `type="number"` hides partial values such as `1e` from the validator, and the default keyboard is kept because some phone keypads have no minus sign.
+The operation keys are radio buttons, field errors are linked with `aria-describedby` and `aria-invalid`, the result is an `output` live region and errors use `role="alert"`. Inputs are text fields, since `type="number"` hides partial values such as `1e` from the validator.
+
+### Fields that only take numbers
+
+A field only keeps text that can still become a number: digits, one sign at the start, one decimal point and an exponent after a digit, as in `1e-5`. Letters and other symbols never appear, so the only message left is for an unfinished number such as `1e`. A comma becomes a point as it is typed, because the number pad of comma locales, such as Brazilian Portuguese, has no point key, and the user sees the point before calculating. `inputmode="decimal"` opens the number pad on phones. The iPhone number pad has no minus key, so each field has a ± key, kept out of the tab order since keyboards have a minus key.
 
 ### Design system in CSS variables
 
-Colors, radii, shadows, easing curves and durations are CSS variables in `index.css`, with the usage rules in `AGENTS.md`. The look is dark, with mint on the controls and orange only on the result, the complement of the purple background, so the answer is the first thing the eye finds. Every text color was measured against its background and reaches the WCAG minimum of 4.5:1. Animations only use opacity, transform, filter and repaint-only properties, and all of them sit behind `prefers-reduced-motion`. The font, Satoshi, loads from its official free service with a system fallback. The result on the display uses DSEG7 Classic, a free seven-segment font of 5 KB kept in `src/assets/fonts` with its SIL Open Font License, and it shrinks with its length so a 15 digit result stays on one line.
+Colors, radii, shadows, easing curves and durations are CSS variables in `index.css`, with the usage rules in `AGENTS.md`. The look is dark, with mint on the controls and orange only on the result, the complement of the purple background, so the answer is the first thing the eye finds. Every text color was measured against its background and reaches the WCAG minimum of 4.5:1. Animations only use opacity, transform, filter and repaint-only properties, and all of them sit behind `prefers-reduced-motion`. The font, Satoshi, loads from its official free service with a system fallback. The result on the display uses DSEG7 Classic, a free seven-segment font of 5 KB kept in `src/assets/fonts` with its SIL Open Font License, and it shrinks with its length so a 15-digit result stays on one line.
 
 ### Page head and icons
 

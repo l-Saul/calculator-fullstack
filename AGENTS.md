@@ -24,7 +24,7 @@ apps/web-calculator/      React + TypeScript, built with Vite
   src/api/                API client and error type
   src/components/         UI components
   src/hooks/              calculator state
-  src/lib/                operations, validation, error messages
+  src/lib/                operations, number input, validation, error messages
 docs/                     back.md, front.md and shared.md with the decisions
 scripts/                  scripts behind the make commands
 compose.yaml              runs both services in Docker
@@ -63,6 +63,7 @@ Run `make check` before calling a change done. The web app always calls relative
 - Components are function declarations. Arrow functions are fine for callbacks and handlers.
 - Logic without UI goes in classes, such as `CalculatorOperation`, `CalculatorClient`, `ApiError` and `InputValidator`.
 - The web app only checks the format of the numbers. Every mathematical rule and result comes from the API.
+- Number fields go through `acceptEdit` in `src/lib/numberText.ts`, so they only hold text that can become a number, and use `inputmode="decimal"` for the phone number pad.
 - Components receive a `CalculationService`. Only `App` creates the real client.
 - Strict mode and `erasableSyntaxOnly` are on, so no `any`, no non-null `!`, no `enum` and no parameter properties.
 
@@ -80,12 +81,12 @@ Tokens are CSS variables at the top of `apps/web-calculator/src/index.css`. Use 
 | --- | --- | --- |
 | `--color-night` | `#201733` | Page and navbar background |
 | `--color-night-raised` | `#241b3b` | Cards |
-| `--color-night-high` | `#2e1c52` | Hover surfaces |
+| `--color-night-high` | `#2e1c52` | Calculator keys |
 | `--color-violet` | `#8333d4` | Logo and background glows |
 | `--color-mint` | `#9ff4d9` | Accent of the controls: selected key, equals key, focus ring |
 | `--color-ember` | `#fd9c2a` | Result on the calculator display, nowhere else |
 | `--color-lavender` | `#f2e6ff` | Text |
-| `--color-glint` | `#e79cff` | Glint ring of the primary button |
+| `--color-glint` | `#e79cff` | Glint ring of the equals key |
 | `--color-danger` | `#ffa3b5` | Errors |
 | `--color-display` | `#160f26` | Calculator display and number fields |
 

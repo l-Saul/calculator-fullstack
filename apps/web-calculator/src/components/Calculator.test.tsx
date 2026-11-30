@@ -40,6 +40,17 @@ describe('Calculator', () => {
     await expectResult('2 + 2 = 42')
   })
 
+  it('sizes the result by the characters that take space on the seven-segment display', async () => {
+    const { user } = renderCalculator(() => Promise.resolve(-3.14))
+
+    await user.type(screen.getByLabelText('First number'), '1')
+    await user.type(screen.getByLabelText('Second number'), '1')
+    await user.click(screen.getByRole('button', { name: 'Calculate' }))
+
+    await expectResult('1 + 1 = -3.14')
+    expect(screen.getByText('-3.14').style.getPropertyValue('--result-length')).toBe('4')
+  })
+
   it('asks for a single number for the square root and sends only that number', async () => {
     const { calculate, user } = renderCalculator(() => Promise.resolve(4))
 
@@ -73,7 +84,7 @@ describe('Calculator', () => {
   it('shows a message next to each invalid field and sends nothing', async () => {
     const { calculate, user } = renderCalculator()
 
-    await user.type(screen.getByLabelText('First number'), 'abc')
+    await user.type(screen.getByLabelText('First number'), '1e')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
     const first = screen.getByLabelText('First number')
@@ -81,6 +92,30 @@ describe('Calculator', () => {
     expect(first).toHaveAccessibleDescription('Enter a valid number, such as 12.5 or -3.')
     expect(screen.getByLabelText('Second number')).toHaveAccessibleDescription('Enter a number.')
     expect(calculate).not.toHaveBeenCalled()
+  })
+
+  it('keeps letters and other symbols out of the fields and opens the number pad on phones', async () => {
+    const { user } = renderCalculator()
+    const first = screen.getByLabelText('First number')
+
+    await user.type(first, '12a,5.x')
+
+    expect(first).toHaveValue('12.5')
+    expect(first).toHaveAttribute('inputmode', 'decimal')
+  })
+
+  it('flips the sign with the sign key and keeps the focus on the field', async () => {
+    const { user } = renderCalculator()
+    const first = screen.getByLabelText('First number')
+    const signKey = screen.getByRole('button', { name: 'Change the sign of First number' })
+
+    await user.type(first, '3')
+    await user.click(signKey)
+    expect(first).toHaveValue('-3')
+    expect(first).toHaveFocus()
+
+    await user.click(signKey)
+    expect(first).toHaveValue('3')
   })
 
   it('clears the message of a field when the user edits it', async () => {

@@ -12,7 +12,6 @@
   --color-night: #201733;
   --color-night-raised: #241b3b;
   --color-night-high: #2e1c52;
-  --color-plum: #382757;
   --color-violet: #8333d4;
   --color-glint: #e79cff;
   --color-mint: #9ff4d9;
@@ -41,6 +40,7 @@
   --radius-card: 1.5rem;
   --radius-field: 0.875rem;
   --radius-key: 1rem;
+  --radius-sign-key: 0.625rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 0.5);
   --shadow-focus: 0 0 0 4px rgb(159 244 217 / 0.25);
@@ -53,7 +53,6 @@
 
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-enter: 1s;
 
@@ -169,6 +168,7 @@ body {
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .hero-accent {
@@ -334,15 +334,12 @@ body {
   color: var(--color-lavender-muted);
 }
 
-.field input {
-  width: 100%;
-  padding: 0.625rem 0.875rem;
-  font: inherit;
-  font-size: 1.375rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--color-lavender);
+/* The box holds the sign key and the input, so the focus ring and the error border go around both. */
+.field-control {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
   background-color: var(--color-display);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-field);
@@ -352,14 +349,52 @@ body {
     box-shadow var(--duration-base) var(--ease-standard);
 }
 
-.field input:focus {
-  outline: none;
+.field-control:focus-within {
   border-color: var(--color-mint);
   box-shadow: var(--shadow-inset), var(--shadow-focus);
 }
 
-.field input[aria-invalid='true'] {
+.field-control:has(input[aria-invalid='true']) {
   border-color: var(--color-danger);
+}
+
+/* A percentage width lets the input shrink to its box. Without it, the input keeps its natural width of about 20 characters and covers the next field. */
+.field input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-lavender);
+  background: none;
+  border: none;
+}
+
+.field input:focus {
+  outline: none;
+}
+
+/* 2.75rem keeps the key at the 44px touch size phones recommend. */
+.sign-key {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--color-lavender-muted);
+  background: var(--gradient-key), var(--color-night-high);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sign-key);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
 }
 
 .field-error {
@@ -396,6 +431,7 @@ body {
   border-radius: var(--radius-key);
   box-shadow: var(--shadow-key);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--duration-base) var(--ease-standard),
     border-color var(--duration-base) var(--ease-standard),
@@ -407,9 +443,6 @@ body {
   grid-column: span 4;
 }
 
-.key:hover {
-  border-color: var(--color-line-strong);
-}
 
 .key:has(.key-input:checked) {
   color: var(--color-night);
@@ -470,6 +503,7 @@ body {
   border-radius: var(--radius-key);
   box-shadow: var(--shadow-key-mint);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     box-shadow var(--duration-base) var(--ease-standard),
     background-color var(--duration-base) var(--ease-standard);
@@ -485,9 +519,6 @@ body {
   color: var(--color-night);
 }
 
-.equals-key:hover {
-  box-shadow: var(--shadow-key-mint), var(--shadow-glow);
-}
 
 .equals-key:focus-visible {
   outline: none;
@@ -528,9 +559,32 @@ body {
   transition: opacity var(--duration-base) var(--ease-standard);
 }
 
-.equals-key:hover::after,
 .equals-key:focus-visible::after {
   opacity: 1;
+}
+
+/*
+ * Hover effects apply only where a pointer can hover. On touch screens a tap
+ * leaves :hover on the key, which would keep the glint of the equals key
+ * spinning after the calculation.
+ */
+@media (hover: hover) {
+  .key:hover,
+  .sign-key:hover {
+    border-color: var(--color-line-strong);
+  }
+
+  .sign-key:hover {
+    color: var(--color-lavender);
+  }
+
+  .equals-key:hover {
+    box-shadow: var(--shadow-key-mint), var(--shadow-glow);
+  }
+
+  .equals-key:hover::after {
+    opacity: 1;
+  }
 }
 
 /* Motion. Everything that moves stays inside this query, so people who ask for less motion get a still page. */
@@ -548,6 +602,7 @@ body {
   }
 
   .key:active,
+  .sign-key:active,
   .equals-key:active {
     transform: translateY(2px);
     box-shadow: var(--shadow-key-pressed);
@@ -561,9 +616,14 @@ body {
     transform: translate(2px, -2px);
   }
 
-  .equals-key:hover::after,
   .equals-key:focus-visible::after {
     animation: glint-spin 2.4s linear infinite;
+  }
+
+  @media (hover: hover) {
+    .equals-key:hover::after {
+      animation: glint-spin 2.4s linear infinite;
+    }
   }
 }
 

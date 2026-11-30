@@ -122,9 +122,9 @@ make coverage    # HTML reports in apps/api-calculator/coverage.html and apps/we
 | Layer | Statement coverage |
 | --- | --- |
 | API (Go) | 98.8% |
-| Web app (React) | 99.2% |
+| Web app (React) | 99.3% |
 
-The API tests check each operation, laws of arithmetic such as `a + b = b + a` and `(a / b) * b = a` on hundreds of number pairs, every error the API returns, generated request bodies and graceful shutdown. The web tests check input validation, the API client, and the screen with a fake API, including errors, the loading state and answers that arrive after the numbers changed. Both suites were also checked with mutation testing. Python scripts injected realistic bugs one at a time, such as a swapped operand or a removed zero check, and the tests caught every one.
+The API tests check each operation, laws of arithmetic such as `a + b = b + a` and `(a / b) * b = a` on hundreds of number pairs, every error the API returns, generated request bodies and graceful shutdown. The web tests check input validation, what a field accepts while the user types, the API client, and the screen with a fake API, including errors, the loading state and answers that arrive after the numbers changed. Both suites were also checked with mutation testing. Python scripts injected realistic bugs one at a time, such as a swapped operand or a removed zero check, and the tests caught every one.
 
 ## Design decisions
 
@@ -140,6 +140,7 @@ The reasons behind these and other choices are in [docs/back.md](docs/back.md), 
 ## Assumptions
 
 - Numbers are 64-bit floats, so they go up to about ±1.8e308 with 15 significant digits. A result too small to represent becomes `0`, and `-0` is returned as `0`.
+- Numbers are typed with a decimal point. A comma typed in a field becomes a point, and letters are not accepted.
 - `percentage` means `a` percent of `b`, so `20` and `150` give `30`.
 - `0 ^ 0` is `1`, as on most calculators.
 - Division by zero is always an error, including `0 / 0` and zero raised to a negative exponent.
@@ -149,7 +150,7 @@ The reasons behind these and other choices are in [docs/back.md](docs/back.md), 
 
 ## Future improvements
 
-- **Expressions.** Accept a full expression such as `1 × 2 + 3 / 2` and return `3.5`, following operator precedence and parentheses. This needs an expression endpoint with a parser in the API and a keypad-style interface built around it.
+- **Expressions.** Accept a full expression such as `1 × 2 + 3 / 2` and return `3.5`, following operator precedence and parentheses. This needs an expression endpoint with a parser in the API and digit keys on the calculator.
 - **Localized numbers.** Read and show numbers in the format of the user's region, such as `1.234,5` in Brazil and `1,234.5` in the United States, with the browser's `Intl.NumberFormat`. The API keeps standard JSON numbers, so only the web app changes.
 - **Financial functions**, like those of financial calculators: time value of money, net present value, internal rate of return and amortization schedules.
 - **Scientific functions:** trigonometry, logarithms, factorials and constants such as π and e.
