@@ -4,7 +4,7 @@ export function Hero() {
       <h1 className="hero-title">
         Math that <span className="hero-accent">adds up.</span>
       </h1>
-      <p className="hero-text">Pick an operation, enter your numbers and get a precise answer from the calculator API.</p>
+      <p className="hero-text">Type your numbers, pick an operation and press equals. A Go API does the math.</p>
     </section>
   )
 }

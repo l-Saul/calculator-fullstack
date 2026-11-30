@@ -6,9 +6,9 @@ const UNAVAILABLE = 'The calculator service is not available. Try again in a mom
 
 describe('messageFor', () => {
   it.each([
-    ['division_by_zero', 'Division by zero is not allowed.'],
+    ['division_by_zero', 'Cannot divide by zero.'],
     ['not_a_real_number', 'The result is not a real number.'],
-    ['result_out_of_range', 'The result is too large to show.'],
+    ['result_out_of_range', 'The result is too large to calculate.'],
     ['network_error', UNAVAILABLE],
     ['unexpected_response', UNAVAILABLE],
   ])('writes its own message for %s', (code, message) => {

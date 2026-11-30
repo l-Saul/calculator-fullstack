@@ -3,9 +3,9 @@ import { ApiError } from '../api/ApiError'
 const SERVICE_UNAVAILABLE = 'The calculator service is not available. Try again in a moment.'
 
 const MESSAGES = new Map<string, string>([
-  ['division_by_zero', 'Division by zero is not allowed.'],
+  ['division_by_zero', 'Cannot divide by zero.'],
   ['not_a_real_number', 'The result is not a real number.'],
-  ['result_out_of_range', 'The result is too large to show.'],
+  ['result_out_of_range', 'The result is too large to calculate.'],
   ['network_error', SERVICE_UNAVAILABLE],
   ['unexpected_response', SERVICE_UNAVAILABLE],
 ])

@@ -82,17 +82,19 @@ Tokens are CSS variables at the top of `apps/web-calculator/src/index.css`. Use 
 | `--color-night-raised` | `#241b3b` | Cards |
 | `--color-night-high` | `#2e1c52` | Hover surfaces |
 | `--color-violet` | `#8333d4` | Logo and background glows |
-| `--color-mint` | `#9ff4d9` | Single accent: selected option, primary button, result, focus ring |
+| `--color-mint` | `#9ff4d9` | Accent of the controls: selected key, equals key, focus ring |
+| `--color-ember` | `#fd9c2a` | Result on the calculator display, nowhere else |
 | `--color-lavender` | `#f2e6ff` | Text |
 | `--color-glint` | `#e79cff` | Glint ring of the primary button |
 | `--color-danger` | `#ffa3b5` | Errors |
+| `--color-display` | `#160f26` | Calculator display and number fields |
 
 Other tokens are transparent variants of these, such as `--color-lavender-muted` for labels, `--color-lavender-hint` for hints and `--color-line` for borders.
 
-- Dark interface, lavender text, mint only for what matters most on the screen. Errors always come with text, never color alone.
+- Dark interface with lavender text. Mint marks the controls and ember orange marks only the result, so the eye goes to the answer first. Errors always come with text, never color alone.
 - Text reaches a contrast of at least 4.5:1, including hints. Lavender below 56% opacity on night fails it.
-- Satoshi from its official free font service, weights 400, 500 and 700. Headings use weight 700, line-height 1.1 and letter-spacing -0.02em. Inputs use at least 1rem.
-- Buttons and chips are pills, cards use `--radius-card` with `--shadow-card`, and focus shows the mint ring `--shadow-focus`.
+- Satoshi from its official free font service, weights 400, 500 and 700. Headings use weight 700, line-height 1.1 and letter-spacing -0.02em. Inputs use at least 1rem, with right-aligned tabular digits. The result on the display uses the seven-segment font DSEG7 Classic from `src/assets/fonts`, sized by its length so it stays on one line, and its license file stays next to it.
+- The calculator card uses `--radius-card` with `--shadow-card`. The display and number fields are sunken, with `--shadow-inset` on `--color-display`. Keys use `--radius-key` with `--shadow-key` and move down when pressed. The header badge is a pill, and focus shows the mint ring `--shadow-focus`.
 - Every animation sits behind `prefers-reduced-motion: no-preference` and animates only opacity, transform, filter or repaint-only properties.
 - The logo in `public/logo.svg` is original. Never use logos, images or copy from another brand.
 - Links that leave the app open in a new tab with `rel="noopener noreferrer"`, an external link icon and an `aria-label` ending in "(opens in a new tab)".

@@ -6,28 +6,29 @@ interface OperationPickerProps {
 }
 
 /**
- * Radio buttons styled as chips. The native input stays in the page,
- * hidden only visually, so the keyboard and screen readers keep working.
+ * Radio buttons styled as calculator keys. The native input stays in the
+ * page, hidden only visually, so the keyboard and screen readers keep
+ * working, and the legend names the group for screen readers only.
  */
 export function OperationPicker({ selected, onSelect }: OperationPickerProps) {
   return (
-    <fieldset className="operations">
-      <legend>Operation</legend>
-      <div className="operations-grid">
+    <fieldset className="keypad">
+      <legend className="visually-hidden">Operation</legend>
+      <div className="keypad-grid">
         {OPERATIONS.map((operation) => (
-          <label key={operation.name} className="chip">
+          <label key={operation.name} className="key">
             <input
-              className="chip-input"
+              className="key-input"
               type="radio"
               name="operation"
               value={operation.name}
               checked={operation.name === selected}
               onChange={() => onSelect(operation.name)}
             />
-            <span className="chip-symbol" aria-hidden="true">
+            <span className="key-symbol" aria-hidden="true">
               {operation.symbol}
             </span>
-            <span>{operation.label}</span>
+            <span className="key-label">{operation.label}</span>
           </label>
         ))}
       </div>

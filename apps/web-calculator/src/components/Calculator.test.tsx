@@ -101,7 +101,7 @@ describe('Calculator', () => {
     await user.type(screen.getByLabelText('Divisor'), '0')
     await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Division by zero is not allowed.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot divide by zero.')
   })
 
   it('disables the button while it waits for the answer', async () => {

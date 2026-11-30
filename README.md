@@ -2,7 +2,7 @@
 
 A full-stack calculator. A Go REST API does the math and a React + TypeScript web app sends every calculation to it. It supports addition, subtraction, multiplication, division, exponentiation, square root and percentage.
 
-![The calculator showing 0.1 + 0.2 = 0.3](docs/screenshot.png)
+![The calculator showing 5377.13 × 100 = 537713 on a seven-segment display](docs/screenshot.png)
 
 ## Setup
 
@@ -158,7 +158,7 @@ The reasons behind these and other choices are in [docs/back.md](docs/back.md), 
 
 I built this project with Claude Code as a pair programmer, to move faster. The AI wrote most of the code, and the engineering was mine. I designed the architecture, set the coding and testing rules, researched what I needed, made every trade-off and reviewed every change.
 
-I worked in short loops. I gave the goal and the constraints, the AI wrote the code, and I checked the result against the assignment, usually adding a verification step. That is where the property tests for the laws of arithmetic, the mutation testing and the end-to-end check in a real browser came from. The AI never committed. Every commit was mine, and the full prompt history is available on request.
+I worked in short loops. I gave the goal and the constraints, the AI wrote the code, and I checked the result against the assignment, usually adding a verification step. That is where the property tests for the laws of arithmetic, the mutation testing and the end-to-end check in a real browser came from. The AI never committed, and every commit was mine.
 
 ## Project structure
 

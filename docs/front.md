@@ -2,9 +2,9 @@
 
 The web app lives in `apps/web-calculator`. Decisions shared with the API are in [shared.md](shared.md).
 
-### A form instead of a keypad
+### Calculator keys, typed numbers
 
-The user picks an operation, types one or two numbers and sees the calculation written out, such as `10 ÷ 4 = 2.5`. Each operation maps to one API call, and the field labels change with it, such as Base and Exponent for the power. A keypad needs chained expressions with operator precedence, which is listed as a future improvement.
+The card looks like a calculator, with a display, a key for each operation and an equals key, but the numbers are typed in two fields. The user picks an operation, types one or two numbers and sees the calculation on the display, such as `10 ÷ 4 = 2.5`. Each operation maps to one API call, and the field labels change with it, such as Base and Exponent for the power. Digit keys need chained expressions with operator precedence, which is listed as a future improvement.
 
 ### The web app never calculates
 
@@ -28,11 +28,11 @@ The screen picks its text from the error `code`, never from the HTTP status. Kno
 
 ### Accessible by default
 
-The operations are radio buttons, field errors are linked with `aria-describedby` and `aria-invalid`, the result is an `output` live region and errors use `role="alert"`. Inputs are text fields, since `type="number"` hides partial values such as `1e` from the validator, and the default keyboard is kept because some phone keypads have no minus sign.
+The operation keys are radio buttons, field errors are linked with `aria-describedby` and `aria-invalid`, the result is an `output` live region and errors use `role="alert"`. Inputs are text fields, since `type="number"` hides partial values such as `1e` from the validator, and the default keyboard is kept because some phone keypads have no minus sign.
 
 ### Design system in CSS variables
 
-Colors, radii, shadows, easing curves and durations are CSS variables in `index.css`, with the usage rules in `AGENTS.md`. The look is dark, with mint as the single accent. Every text color was measured against its background and reaches the WCAG minimum of 4.5:1. Animations only use opacity, transform, filter and repaint-only properties, and all of them sit behind `prefers-reduced-motion`. The font, Satoshi, loads from its official free service with a system fallback.
+Colors, radii, shadows, easing curves and durations are CSS variables in `index.css`, with the usage rules in `AGENTS.md`. The look is dark, with mint on the controls and orange only on the result, the complement of the purple background, so the answer is the first thing the eye finds. Every text color was measured against its background and reaches the WCAG minimum of 4.5:1. Animations only use opacity, transform, filter and repaint-only properties, and all of them sit behind `prefers-reduced-motion`. The font, Satoshi, loads from its official free service with a system fallback. The result on the display uses DSEG7 Classic, a free seven-segment font of 5 KB kept in `src/assets/fonts` with its SIL Open Font License, and it shrinks with its length so a 15 digit result stays on one line.
 
 ### Page head and icons
 

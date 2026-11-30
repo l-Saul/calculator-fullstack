@@ -27,17 +27,22 @@ export function Calculator({ service }: CalculatorProps) {
       <h2 id="calculator-title" className="calculator-title">
         Calculator
       </h2>
-      <OperationPicker selected={operation.name} onSelect={selectOperation} />
+      <div className="display">
+        <ResultDisplay outcome={outcome} />
+      </div>
       <div className="fields">
         <NumberField id="a" label={operation.fields[0]} value={inputs.a} error={fieldErrors.a} onChange={(value) => changeInput('a', value)} />
         {operation.arity === 2 && (
           <NumberField id="b" label={operation.fields[1]} value={inputs.b} error={fieldErrors.b} onChange={(value) => changeInput('b', value)} />
         )}
       </div>
-      <button type="submit" className="calculate-button" disabled={isCalculating}>
-        {isCalculating ? 'Calculating...' : 'Calculate'}
+      <OperationPicker selected={operation.name} onSelect={selectOperation} />
+      <button type="submit" className="equals-key" disabled={isCalculating}>
+        <span className="key-symbol" aria-hidden="true">
+          =
+        </span>
+        <span className="key-label">{isCalculating ? 'Calculating...' : 'Calculate'}</span>
       </button>
-      <ResultDisplay outcome={outcome} />
     </form>
   )
 }

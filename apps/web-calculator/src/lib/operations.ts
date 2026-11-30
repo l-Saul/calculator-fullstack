@@ -53,7 +53,7 @@ export const OPERATIONS: readonly CalculatorOperation[] = [
   new CalculatorOperation('divide', 'Divide', '÷', ['Dividend', 'Divisor']),
   new CalculatorOperation('power', 'Power', '^', ['Base', 'Exponent']),
   new PrefixOperation('sqrt', 'Square root', '√', ['Number']),
-  new PercentageOperation('percentage', 'Percentage', '%', ['Percent', 'Of the number']),
+  new PercentageOperation('percentage', 'Percentage', '%', ['Percent', 'Amount']),
 ]
 
 export function findOperation(name: OperationName): CalculatorOperation {

@@ -1,3 +1,12 @@
+/* Seven-segment digits for the calculator display: DSEG7 Classic, self-hosted under the SIL Open Font License in assets/fonts. */
+@font-face {
+  font-family: 'DSEG7 Classic';
+  src: url('./assets/fonts/DSEG7Classic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Design tokens. The rules for using them are in AGENTS.md, under Design system. */
 :root {
   --color-night: #201733;
@@ -7,6 +16,7 @@
   --color-violet: #8333d4;
   --color-glint: #e79cff;
   --color-mint: #9ff4d9;
+  --color-ember: #fd9c2a;
   --color-lavender: #f2e6ff;
   --color-lavender-muted: rgb(242 230 255 / 0.72);
   --color-lavender-hint: rgb(242 230 255 / 0.56);
@@ -20,18 +30,26 @@
   --color-glint-core: #ffffff;
   --color-glint-fade: rgb(231 156 255 / 0.2);
   --color-danger: #ffa3b5;
-  --color-danger-soft: rgb(255 163 181 / 0.1);
-  --color-danger-line: rgb(255 163 181 / 0.4);
+  --color-display: #160f26;
+  --gradient-device: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 40%);
+  --gradient-key: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0));
 
   --font-sans: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'DSEG7 Classic', var(--font-sans);
 
   --radius-pill: 999px;
   --radius-card: 1.5rem;
   --radius-field: 0.875rem;
+  --radius-key: 1rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 0.5);
   --shadow-focus: 0 0 0 4px rgb(159 244 217 / 0.25);
   --shadow-glow: 0 10px 28px rgb(159 244 217 / 0.25);
+  --shadow-inset: inset 0 2px 10px rgb(0 0 0 / 0.5);
+  --shadow-key: 0 3px 0 rgb(0 0 0 / 0.35);
+  --shadow-key-pressed: 0 1px 0 rgb(0 0 0 / 0.35);
+  --shadow-key-mint: 0 3px 0 #5fbfa1;
+  --glow-display: 0 0 16px rgb(253 156 42 / 0.45);
 
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -45,6 +63,16 @@
   color: var(--color-lavender);
   background-color: var(--color-night);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Hidden on screen but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 *,
@@ -151,6 +179,7 @@ body {
   margin: 1rem 0 0;
   font-size: 1.125rem;
   color: var(--color-lavender-muted);
+  text-wrap: balance;
 }
 
 .site-footer {
@@ -174,6 +203,7 @@ body {
 .footer-note {
   font-size: 0.8125rem;
   color: var(--color-lavender-hint);
+  text-wrap: balance;
 }
 
 .footer-link {
@@ -205,16 +235,15 @@ body {
   flex-shrink: 0;
 }
 
-
-/* Calculator card */
+/* Calculator, styled as a device with a display and keys */
 
 .calculator {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
   width: 100%;
-  max-width: 32rem;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  background-color: var(--color-night-raised);
+  max-width: 30rem;
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  background: var(--gradient-device), var(--color-night-raised);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
@@ -222,85 +251,75 @@ body {
 
 .calculator-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-lavender-hint);
 }
 
-.operations {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
+.display {
+  display: grid;
+  align-content: end;
+  min-height: 7rem;
+  padding: 1rem 1.25rem;
+  text-align: right;
+  container-type: inline-size;
+  background-color: var(--color-display);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-inset);
 }
 
-.operations legend {
-  margin-bottom: 0.75rem;
-  padding: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
+.result {
+  display: block;
+}
+
+/* The text after the slash is the alternative text, left empty so screen readers skip the idle zero. */
+.result:empty::before {
+  content: '0' / '';
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  line-height: 1.1;
+  color: var(--color-lavender-hint);
+}
+
+.result-content {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.result-expression {
+  font-size: 0.9375rem;
   color: var(--color-lavender-muted);
 }
 
-.operations-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.5rem;
+/*
+ * Every character of the seven-segment font is 0.816em wide, so dividing the
+ * display width by the length of the result keeps it on one line. Short
+ * results stop at the largest size, as on a real calculator.
+ */
+.result-value {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 100cqi / (var(--result-length, 1) * 0.82), 2.75rem);
+  line-height: 1.1;
+  color: var(--color-ember);
+  text-shadow: var(--glow-display);
+  overflow-wrap: anywhere;
 }
 
-.chip {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-base) var(--ease-standard),
-    border-color var(--duration-base) var(--ease-standard),
-    color var(--duration-base) var(--ease-standard),
-    box-shadow var(--duration-base) var(--ease-standard);
-}
-
-.chip:hover {
-  background-color: var(--color-night-high);
-  border-color: var(--color-line-strong);
-}
-
-.chip:has(.chip-input:checked) {
-  color: var(--color-night);
-  background-color: var(--color-mint);
-  border-color: var(--color-mint);
-}
-
-.chip:has(.chip-input:focus-visible) {
-  box-shadow: var(--shadow-focus);
-}
-
-/* Hidden only visually, so the radio button keeps its keyboard and screen reader behavior. */
-.chip-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.result-error {
   margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.chip-symbol {
-  width: 1.25rem;
-  font-weight: 700;
-  text-align: center;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-danger);
 }
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
 }
 
 .field {
@@ -310,21 +329,24 @@ body {
 }
 
 .field label {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-lavender-muted);
 }
 
-/* 1rem keeps phones from zooming in when the field gets focus. */
 .field input {
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: 0.625rem 0.875rem;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   color: var(--color-lavender);
-  background-color: var(--color-night);
+  background-color: var(--color-display);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-field);
+  box-shadow: var(--shadow-inset);
   transition:
     border-color var(--duration-base) var(--ease-standard),
     box-shadow var(--duration-base) var(--ease-standard);
@@ -333,7 +355,7 @@ body {
 .field input:focus {
   outline: none;
   border-color: var(--color-mint);
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-inset), var(--shadow-focus);
 }
 
 .field input[aria-invalid='true'] {
@@ -346,7 +368,87 @@ body {
   color: var(--color-danger);
 }
 
-/* Primary button */
+.keypad {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* Twelve columns let the first row hold four keys and the second three, both at full width. */
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.625rem;
+}
+
+.key {
+  position: relative;
+  grid-column: span 3;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 4rem;
+  padding: 0.5rem 0.25rem;
+  background: var(--gradient-key), var(--color-night-high);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-key);
+  box-shadow: var(--shadow-key);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.key:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+.key:hover {
+  border-color: var(--color-line-strong);
+}
+
+.key:has(.key-input:checked) {
+  color: var(--color-night);
+  background: var(--color-mint);
+  border-color: var(--color-mint);
+  box-shadow: var(--shadow-key-mint);
+}
+
+.key:has(.key-input:focus-visible) {
+  box-shadow: var(--shadow-key), var(--shadow-focus);
+}
+
+/* Hidden only visually, so the radio button keeps its keyboard and screen reader behavior. */
+.key-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.key-symbol {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.key-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-lavender-muted);
+}
+
+.key:has(.key-input:checked) .key-label {
+  color: var(--color-night);
+}
 
 @property --glint-angle {
   syntax: '<angle>';
@@ -354,32 +456,45 @@ body {
   inherits: false;
 }
 
-.calculate-button {
+.equals-key {
   position: relative;
-  padding: 0.875rem 1.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  min-height: 4rem;
+  padding: 0.5rem;
   font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
   color: var(--color-night);
   background-color: var(--color-mint);
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-key);
+  box-shadow: var(--shadow-key-mint);
   cursor: pointer;
   transition:
     box-shadow var(--duration-base) var(--ease-standard),
     background-color var(--duration-base) var(--ease-standard);
 }
 
-.calculate-button:hover {
-  box-shadow: var(--shadow-glow);
+.equals-key .key-symbol {
+  font-size: 1.625rem;
 }
 
-.calculate-button:focus-visible {
+.equals-key .key-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-night);
+}
+
+.equals-key:hover {
+  box-shadow: var(--shadow-key-mint), var(--shadow-glow);
+}
+
+.equals-key:focus-visible {
   outline: none;
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-key-mint), var(--shadow-focus);
 }
 
-.calculate-button:disabled {
+.equals-key:disabled {
   background-color: var(--color-mint-dimmed);
   cursor: progress;
 }
@@ -390,7 +505,7 @@ body {
  * The #000 in the mask is not a visible color, since a mask only reads
  * how opaque each pixel is.
  */
-.calculate-button::after {
+.equals-key::after {
   content: '';
   position: absolute;
   inset: -2px;
@@ -413,54 +528,9 @@ body {
   transition: opacity var(--duration-base) var(--ease-standard);
 }
 
-.calculate-button:hover::after,
-.calculate-button:focus-visible::after {
+.equals-key:hover::after,
+.equals-key:focus-visible::after {
   opacity: 1;
-}
-
-/* Result */
-
-.result {
-  display: block;
-  min-height: 5rem;
-  padding: 1rem 1.25rem;
-  background-color: var(--color-night);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-field);
-}
-
-/* The text after the slash is the alternative text, left empty so screen readers skip the hint. */
-.result:empty::before {
-  content: 'Your result appears here' / '';
-  color: var(--color-lavender-hint);
-}
-
-.result-content {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.result-expression {
-  font-size: 0.9375rem;
-  color: var(--color-lavender-muted);
-}
-
-.result-value {
-  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--color-mint);
-  overflow-wrap: anywhere;
-}
-
-.result-error {
-  margin: 0;
-  padding: 0.875rem 1rem;
-  font-size: 0.9375rem;
-  background-color: var(--color-danger-soft);
-  border: 1px solid var(--color-danger-line);
-  border-radius: var(--radius-field);
 }
 
 /* Motion. Everything that moves stays inside this query, so people who ask for less motion get a still page. */
@@ -477,9 +547,10 @@ body {
     animation: blur-in 0.5s ease-out both;
   }
 
-  .chip:active,
-  .calculate-button:active {
-    transform: scale(0.97);
+  .key:active,
+  .equals-key:active {
+    transform: translateY(2px);
+    box-shadow: var(--shadow-key-pressed);
   }
 
   .footer-link-icon {
@@ -490,8 +561,8 @@ body {
     transform: translate(2px, -2px);
   }
 
-  .calculate-button:hover::after,
-  .calculate-button:focus-visible::after {
+  .equals-key:hover::after,
+  .equals-key:focus-visible::after {
     animation: glint-spin 2.4s linear infinite;
   }
 }
